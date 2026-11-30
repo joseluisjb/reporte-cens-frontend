@@ -373,3 +373,23 @@ Lo que sí coincide campo por campo con el contrato (serializers y vistas): cicl
   - el nombre del estado 12 en la Tabla 4b es «Ley 1564 de 2012 Insolvencia PNNC» (Manual, p. 64), como ya lo tiene la base.
 
 - **Novedades, eliminaciones y rectificaciones (pantalla 14, RF24, RF50, RF55, contrato 0.9.2).** Solo el Analista. `GET /novedades/` es un arreglo plano, el más reciente primero, con filtros `estado` y `tipo` (400 por campo si no son válidos). `POST /novedades/` exige `motivo_eliminacion` (Tabla 28) en una eliminación. `POST /novedades/{id}/gestionar/` exige `numero_transaccion_tu` y `fecha_gestion` (la pantalla manda la fecha del día, como el mockup v3), responde 409 si la novedad no está pendiente y, si es una eliminación, crea la eliminación bloqueada (RF50) sin repetirla si la obligación ya estaba eliminada. `GET /eliminaciones/` pagina `{ total, resultados }` y la pantalla pide `limite=100`. `POST /eliminaciones/{id}/reactivar/` exige `numero_activacion_tu` y `fecha_activacion`, y responde 409 si ya se reactivó. Una corrección son dos registros: la pantalla crea la novedad `CORRECCION` y luego `POST /rectificaciones/` con su `novedad_id` (**0.9.2**; 400 en `novedad_id` si no existe); «Rectifica el corte…» sale de `GET /rectificaciones/`. La pantalla busca el `obligacion_id` de la rectificación con `GET /obligaciones/?q=` y exige coincidencia exacta del número. `valor_anterior` lo pone el backend desde el corte afectado (en el mock queda `null`).
+
+---
+
+## 6. Iteración 3 (HU-E): endpoints del contrato 0.10, propuesta
+
+Todo lo de esta sección es **propuesta**: el backend todavía no lo implementa y el frontend lo construye contra mocks con los ejemplos de `docs/contrato/openapi.yaml` (decisiones 29 y 30 del README del contrato). Reparto del documento de la Iteración 3: Clara lidera el backend; Dilan, Santiago y Angel apoyan.
+
+| RF | Qué falta en el backend | Quién (documento) |
+|---|---|---|
+| RF32, RF42 | `GET /obligaciones/` con los filtros `desde`, `hasta`, `numero_obligacion`, `identificacion`, `semaforo`, `score_min` y `score_max`, y los campos `score_riesgo`, `semaforo` y `notificacion_previa` en cada fila y en el detalle | Clara · Dilan |
+| RF33 | `GET /obligaciones/exportar/?formato=xlsx` o `csv`, con los mismos filtros y `corte_id`; encabezados y enmascarado de identificación; `413` por tope de filas (por confirmar); registro `exportacion` en la auditoría | Clara · Dilan |
+| RF34 | Guardar la copia al generar el archivo (`NV_RESPALDO_ARCHIVO`, SHA-256), devolver `respaldo` en `POST /extracciones/{id}/archivo/` y `GET /archivos/{id}/respaldo/` | Clara · Dilan |
+| RF36 | `POST /obligaciones/{id}/notificar-previa/` (Apps Script, `NV_NOTIFICACION_PREVIA`), `GET /obligaciones/{id}/notificaciones-previas/` y la regla correctiva `NOTIFICACION_PREVIA_PENDIENTE` en `validar` | Clara |
+| RF37 | Comando diario `manage.py caducar_obligaciones` y los campos `fecha_extincion`, `fecha_caducidad` y `dias_para_caducar` del detalle | Clara |
+| RF56 | `GET`/`PUT /parametros/caducidad/` (el Administrador escribe; bitácora con valor anterior y nuevo) | Clara |
+| RF38, RF39 | `GET /dashboard/` con `por_estado`, `mora_mensual` (6 meses, ceros incluidos), `notificaciones_pendientes`, `score_promedio` y `scores_distribucion`, cada uno con su `filtro` | Clara · Dilan |
+| RF40, RF41 | `POST /extracciones/{id}/calcular-score/`, `GET /obligaciones/{id}/score/` y `GET`/`PUT /parametros/score/` (los pesos suman 100; el `PUT` recalcula el último corte) | Clara · Santiago |
+| Base de datos | `NV_NOTIFICACION_PREVIA`, `NV_RESPALDO_ARCHIVO`, `NV_SCORE_RIESGO` y `NV_PARAM_SCORE` (script de Angel, tarea 1.4.3.2) | Angel |
+
+**Suposiciones del frontend** (si alguna es falsa, díganlo y se cambia primero el contrato): `desde` y `hasta` filtran por el mes del corte; el score llega `null` en las obligaciones cerradas o eliminadas; la notificación previa solo aplica a obligaciones en mora con `primer_reporte: true`; el plazo se parametriza en número y unidad (`DIAS_HABILES` o `DIAS_CALENDARIO`) porque la jurídica de CENS todavía no lo confirma.

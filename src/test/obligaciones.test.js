@@ -34,6 +34,10 @@ describe('obligationsService', () => {
       enReclamo: false,
       eliminada: false,
       requiereRevision: false,
+      // Contrato 0.10 (RF40, RF42, RF36): saldo igual al valor inicial, al día y sin historial de mora → 30.
+      scoreRiesgo: 30,
+      semaforo: 'VERDE',
+      notificacionPrevia: { estado: 'NO_REQUERIDA', fechaEnvio: null, venceEl: null, puedeReportar: true },
     })
     for (const o of items) expect(o.identificacion).toMatch(/^\*+\d{4}$/)
   })

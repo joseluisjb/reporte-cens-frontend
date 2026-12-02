@@ -352,7 +352,7 @@ describe('persistencia de la base simulada', () => {
 
   test('una base guardada sin conceptos se completa con los iniciales', async () => {
     const guardada = { usuarios: [{ id: 1, nombre: 'Juan Pérez', email: 'jperez@example.com', rol: 'ANALISTA_CARTERA', is_active: true, last_login: null, must_change_password: false, password: 'Analista123' }], siguienteId: 8 }
-    sessionStorage.setItem('nexovolt-mock-db-v3', JSON.stringify(guardada))
+    sessionStorage.setItem('nexovolt-mock-db-v4', JSON.stringify(guardada))
 
     vi.resetModules()
     const { db } = await import('../mocks/db')

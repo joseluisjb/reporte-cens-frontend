@@ -9,6 +9,7 @@ import { ArchivoRechazado, leerResultados } from '../datos/resultadosCargue'
 import { db, persistir } from '../db'
 import { aEntero, ahoraBogotaISO, error, espera, exigirSesion, idDeRuta, SOLO_ANALISTA, url } from '../utilidades'
 import { aEntidad } from './entidad'
+import { sha256Hex } from '../sha256'
 
 const SIN_CORTE = { detail: 'Corte no encontrado.' }
 const SIN_ARCHIVO = { detail: 'Archivo no encontrado.' }
@@ -113,6 +114,15 @@ export const reporteHandlers = [
       longitud: LONGITUD_REGISTRO_2,
       incluidas,
     })
+    // RF34 (contrato 0.10): la copia de respaldo se guarda al generar, con la huella de los mismos bytes.
+    const bytes = enWindows1252(db.contenidosArchivo[archivo.id])
+    archivo.respaldo = {
+      id: Math.max(0, ...db.archivos.map((a) => a.respaldo?.id ?? 0)) + 1,
+      hash_sha256: sha256Hex(bytes),
+      tamano_bytes: bytes.length,
+      fecha_respaldo: archivo.fecha_generacion,
+      almacenamiento: 'ORACLE_BLOB',
+    }
     db.archivos = [...db.archivos, archivo]
     persistir()
     return HttpResponse.json(archivo, { status: 201 })
@@ -129,6 +139,24 @@ export const reporteHandlers = [
       return HttpResponse.json(db.archivos.filter((a) => a.corte_id === corteId).sort(masReciente))
     }
     return HttpResponse.json([...db.archivos].sort(masReciente))
+  }),
+
+  // RF34: la copia de respaldo, byte a byte. Los archivos generados antes de la Iteración 3 no tienen.
+  http.get(url(ENDPOINTS.archivoRespaldo(':id')), async ({ params }) => {
+    await espera()
+    const { respuesta } = exigirSesion()
+    if (respuesta) return respuesta
+    const archivo = buscarArchivo(params.id)
+    if (!archivo) return error(404, SIN_ARCHIVO)
+    if (!archivo.respaldo) return error(404, { detail: 'Este archivo no tiene copia de respaldo.' })
+    return new HttpResponse(enWindows1252(contenidoDe(archivo)), {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/octet-stream',
+        'Content-Disposition': `attachment; filename="${archivo.nombre}"`,
+        'X-Hash-SHA256': archivo.respaldo.hash_sha256,
+      },
+    })
   }),
 
   http.get(url(ENDPOINTS.archivoDescarga(':id')), async ({ params }) => {

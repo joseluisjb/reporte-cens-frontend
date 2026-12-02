@@ -59,6 +59,10 @@ export const ENDPOINTS = {
   eliminacionReactivar: (id) => `/eliminaciones/${id}/reactivar/`,
   rectificaciones: '/rectificaciones/', // 0.9.2: acepta novedad_id
   rectificacionConfirmar: (id) => `/rectificaciones/${id}/confirmar/`,
+  // Iteración 3 · HU-E (contrato 0.10). PROPUESTO: el backend todavía no tiene estas rutas (docs/PENDIENTES_BACKEND.md §6);
+  // con VITE_USE_MOCKS=true responden los mocks. `GET /obligaciones/` se amplía con la consulta avanzada (RF32, RF42).
+  obligacionesExportar: '/obligaciones/exportar/', // RF33 · solo Analista (xlsx o csv)
+  archivoRespaldo: (id) => `/archivos/${id}/respaldo/`, // RF34 · los dos roles
   // Solo existe en los mocks (modo demostración). El backend real NO lo tendrá.
   demoSwitchProfile: '/demo/switch-profile/',
 }

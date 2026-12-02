@@ -2,7 +2,7 @@ openapi: 3.0.3
 
 info:
   title: NexoVolt — API REST (Iteraciones 1, 2 y 3)
-  version: 0.10.0-borrador
+  version: 0.10.1-borrador
   description: |
     Contrato entre el frontend (React) y el backend (Django REST Framework) de NexoVolt.
     Cubre la **Iteración 1**: HU-A (extracción, consolidación y trazabilidad) y HU-D (seguridad,
@@ -79,6 +79,9 @@ info:
     (RF40–RF42). La caducidad del dato negativo (RF37) es un comando de gestión diario, sin endpoint
     (como RF9). Los plazos legales (20 días, su unidad y los 4 años) y la fórmula del score vienen del
     documento de la Iteración 3 y llegan con `por_confirmar: true`: nunca se inventan.
+
+    La **0.10.1** (02/12/2026) deja que `GET /obligaciones/exportar/` reciba también `eliminada` y
+    `cuotas_mora_min`, para que la exportación lleve exactamente los filtros de la tabla (RF33).
 
     ## Reglas generales
 
@@ -3646,6 +3649,14 @@ paths:
         - $ref: '#/components/parameters/FiltroSemaforo'
         - $ref: '#/components/parameters/FiltroScoreMin'
         - $ref: '#/components/parameters/FiltroScoreMax'
+        - name: eliminada
+          in: query
+          description: "0.10.1. Igual que en `GET /obligaciones/`: `true` = solo las eliminadas en TransUnion (RF50)."
+          schema: { type: boolean, default: false }
+        - name: cuotas_mora_min
+          in: query
+          description: "0.10.1. Igual que en `GET /obligaciones/`: al menos esas cuotas en mora (RF19)."
+          schema: { type: integer, minimum: 0 }
         - name: q
           in: query
           description: Igual que en `GET /obligaciones/`.

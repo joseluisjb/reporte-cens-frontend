@@ -37,6 +37,15 @@ export async function downloadFile(archivo) {
   return nombre
 }
 
+// Descarga la copia de respaldo del archivo (RF34, contrato 0.10): los mismos bytes que se generaron, para
+// comprobar qué se envió. 404 si el archivo se generó antes de la Iteración 3 y no tiene copia.
+export async function downloadBackup(archivo) {
+  const { data, headers } = await api.get(ENDPOINTS.archivoRespaldo(archivo.id), { responseType: 'blob', headers: { Accept: 'application/octet-stream, */*' } })
+  const nombre = nombreDeDescarga(headers?.['content-disposition']) ?? archivo.nombre
+  guardarArchivo(data, nombre)
+  return nombre
+}
+
 // Resultados del cargue de TransUnion de un archivo (RF54). 404 si todavía no tiene.
 export async function getUploadResults(archivoId) {
   const { data } = await api.get(ENDPOINTS.resultadosArchivo(archivoId))

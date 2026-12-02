@@ -20,7 +20,7 @@ import { refinanciacionesIniciales } from './datos/refinanciaciones'
 import { resultadosIniciales } from './datos/resultadosCargue'
 
 const SESSION_KEY = 'nexovolt-mock-session' // solo mocks: id de un usuario ficticio
-const DB_KEY = 'nexovolt-mock-db-v3' // solo mocks: usuarios ficticios y sus contraseñas de prueba (v2: roles como código; v3: cortes completos)
+const DB_KEY = 'nexovolt-mock-db-v4' // solo mocks: usuarios ficticios y sus contraseñas de prueba (v2: roles como código; v3: cortes completos; v4: score y notificación previa)
 
 // Contraseña temporal que el backend simulado "envía por correo" a cada usuario nuevo.
 export const CLAVE_TEMPORAL_MOCK = 'Temporal123'

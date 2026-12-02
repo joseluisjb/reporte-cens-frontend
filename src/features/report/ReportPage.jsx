@@ -18,7 +18,7 @@ import CargueResultsView from './CargueResultsView'
 import FilesTable from './FilesTable'
 import GeneratedFileCard from './GeneratedFileCard'
 import { mapErroresCorrectivos } from './reportMapper'
-import { downloadFile, generateFile, getUploadResults, getValidations, listFiles } from './reportService'
+import { downloadBackup, downloadFile, generateFile, getUploadResults, getValidations, listFiles } from './reportService'
 import UploadResultsModal from './UploadResultsModal'
 import ValidationChecklist from './ValidationChecklist'
 
@@ -45,7 +45,6 @@ export default function ReportPage() {
   const [archivos, setArchivos] = useState(null)
   const [errorArchivos, setErrorArchivos] = useState('')
   const [intentoArchivos, setIntentoArchivos] = useState(0)
-  const [descargando, setDescargando] = useState(() => new Set()) // ids de los archivos que se están descargando
   const [archivoAEnviar, setArchivoAEnviar] = useState(null) // archivo del diálogo «Registrar envío»
   const [archivoACargar, setArchivoACargar] = useState(null) // archivo del modal «Cargar resultados»
   const [vista, setVista] = useState(null) // resultados a la vista: { archivo, resultados } | { archivo, error } | { archivo } (cargando)
@@ -120,24 +119,9 @@ export default function ReportPage() {
       toast.success(`Archivo generado: ${archivo.nombre}${archivo.aptoEnvio ? '.' : ' (no apto para envío).'}`)
     })
 
-  const descargar = useCallback(
-    async (archivo) => {
-      setDescargando((ids) => new Set(ids).add(archivo.id))
-      try {
-        const nombre = await downloadFile(archivo)
-        toast.success(`Descarga iniciada: ${nombre}.`)
-      } catch (err) {
-        toast.error(`No se pudo descargar el archivo. ${mensajeDeError(err)}`)
-      } finally {
-        setDescargando((ids) => {
-          const quedan = new Set(ids)
-          quedan.delete(archivo.id)
-          return quedan
-        })
-      }
-    },
-    [toast],
-  )
+  // `descargando`: ids de los archivos que se están descargando (el archivo y su copia de respaldo, RF34).
+  const [descargando, descargar] = useDescarga(downloadFile, 'No se pudo descargar el archivo.')
+  const [descargandoRespaldo, descargarRespaldo] = useDescarga(downloadBackup, 'No se pudo descargar la copia de respaldo.')
 
   // El archivo más reciente de cada corte (la lista llega del más reciente al más antiguo).
   const ultimos = useMemo(() => {
@@ -238,7 +222,15 @@ export default function ReportPage() {
           {errorAccion && <ErrorAccion error={errorAccion} />}
           <Validaciones validaciones={validaciones} />
           {(accion === 'generar' || generado) && <Progreso enCurso={accion === 'generar'} />}
-          {generadoActual && <GeneratedFileCard archivo={generadoActual} onDescargar={descargar} descargando={descargando.has(generadoActual.id)} />}
+          {generadoActual && (
+            <GeneratedFileCard
+              archivo={generadoActual}
+              onDescargar={descargar}
+              descargando={descargando.has(generadoActual.id)}
+              onDescargarRespaldo={descargarRespaldo}
+              descargandoRespaldo={descargandoRespaldo.has(generadoActual.id)}
+            />
+          )}
         </>
       )}
 
@@ -251,6 +243,8 @@ export default function ReportPage() {
         }}
         onDescargar={descargar}
         descargando={descargando}
+        onDescargarRespaldo={descargarRespaldo}
+        descargandoRespaldo={descargandoRespaldo}
         ultimos={ultimos}
         enviables={enviables}
         onRegistrarEnvio={setArchivoAEnviar}
@@ -377,6 +371,31 @@ function Progreso({ enCurso }) {
       </ol>
     </Card>
   )
+}
+
+// Descarga de un archivo con `descargarArchivo(archivo)` → nombre. Devuelve [ids en curso (Set), descargar].
+function useDescarga(descargarArchivo, mensajeError) {
+  const toast = useToast()
+  const [enCurso, setEnCurso] = useState(() => new Set())
+  const descargar = useCallback(
+    async (archivo) => {
+      setEnCurso((ids) => new Set(ids).add(archivo.id))
+      try {
+        const nombre = await descargarArchivo(archivo)
+        toast.success(`Descarga iniciada: ${nombre}.`)
+      } catch (err) {
+        toast.error(`${mensajeError} ${mensajeDeError(err)}`)
+      } finally {
+        setEnCurso((ids) => {
+          const quedan = new Set(ids)
+          quedan.delete(archivo.id)
+          return quedan
+        })
+      }
+    },
+    [toast, descargarArchivo, mensajeError],
+  )
+  return [enCurso, descargar]
 }
 
 function Archivos({ archivos, error, onReintentar, ...acciones }) {

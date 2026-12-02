@@ -294,11 +294,12 @@ describe('pantalla 9 · búsqueda avanzada, score y exportación', () => {
 describe('pantalla 12 · copia de respaldo (RF34)', () => {
   test('el archivo recién generado muestra su copia y la descarga; la lista ofrece «Respaldo»', async () => {
     await renderConSesion('/reporte', ...ANALISTA)
+    await screen.findByRole('list', { name: 'Validaciones antes de generar' })
     await screen.findByRole('table', { name: 'Archivos generados' })
     // El archivo del 30/09 es anterior: no tiene copia.
     expect(screen.queryByRole('button', { name: 'Descargar la copia de respaldo del archivo SSRXXXXXX20260930' })).not.toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Validar corte' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Validar corte' }))
     await screen.findByText('Corte validado: ya puedes generar el archivo para TransUnion.')
     await waitFor(() => expect(screen.getByRole('button', { name: 'Generar archivo para TransUnion' })).toBeEnabled())
     await userEvent.click(screen.getByRole('button', { name: 'Generar archivo para TransUnion' }))

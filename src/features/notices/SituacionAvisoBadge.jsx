@@ -1,11 +1,24 @@
 // Situación del aviso previo de una obligación para un corte (RF36): «A tiempo», «Fuera de plazo», «Rebotado» o
-// «Sin aviso». Versión en texto con el tono de `Badge`; Omar puede darle el estilo del mockup (componente de su
-// tarea 142), sin depender solo del color.
-import { Badge } from '../../components/ui'
+// «Sin aviso». Autor: Angel Jhoan Díaz Vanegas (tarea 142), con icono y texto siempre visible para no depender
+// solo del color.
+import { Badge, Icon } from '../../components/ui'
 import { SITUACION_AVISO } from '../compliance/textos'
+
+const ICONO_SITUACION = {
+  A_TIEMPO: 'checkCircle',
+  FUERA_DE_PLAZO: 'clock',
+  REBOTADO: 'xCircle',
+  SIN_AVISO: 'warn',
+}
 
 export default function SituacionAvisoBadge({ situacion }) {
   const datos = SITUACION_AVISO[situacion]
   if (!datos) return null
-  return <Badge tone={datos.tono}>{datos.texto}</Badge>
+  const icono = ICONO_SITUACION[situacion]
+  return (
+    <Badge tone={datos.tono} className="inline-flex items-center gap-1">
+      {icono && <Icon name={icono} size={13} />}
+      <span>{datos.texto}</span>
+    </Badge>
+  )
 }

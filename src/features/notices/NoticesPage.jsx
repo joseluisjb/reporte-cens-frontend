@@ -152,7 +152,11 @@ function Pildora({ activa, onClick, children }) {
   )
 }
 
+// Primero lo que hay que atender: sin aviso, rebotado, fuera de plazo y, al final, a tiempo.
+const PRIORIDAD = { SIN_AVISO: 0, REBOTADO: 1, FUERA_DE_PLAZO: 2, A_TIEMPO: 3 }
+
 function TablaAvisos({ obligaciones, plazo, onEnviar }) {
+  const ordenadas = [...obligaciones].sort((a, b) => PRIORIDAD[a.situacion] - PRIORIDAD[b.situacion])
   return (
     <Table compact caption="Obligaciones en mora y su aviso previo">
       <thead>
@@ -167,7 +171,7 @@ function TablaAvisos({ obligaciones, plazo, onEnviar }) {
         </tr>
       </thead>
       <tbody>
-        {obligaciones.map((o) => (
+        {ordenadas.map((o) => (
           <tr key={o.numeroObligacion}>
             <td className="whitespace-nowrap">
               <span className="font-mono">{o.numeroObligacion}</span>

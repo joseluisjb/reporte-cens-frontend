@@ -22,7 +22,7 @@ export default function MoraMensualChart({ puntos, label }) {
   const ultimo = puntos[n - 1]
   return (
     <>
-      <svg viewBox={`0 0 ${ANCHO} ${ALTO}`} role="img" aria-label={label} className="h-auto w-full">
+      <svg viewBox={`0 0 ${ANCHO} ${ALTO}`} role="img" aria-label={label} className="h-auto max-h-72 w-full">
         {[0, 0.25, 0.5, 0.75, 1].map((f) => (
           <g key={f}>
             <line x1={MARGEN.izq} x2={ANCHO - MARGEN.der} y1={y(maximo * f)} y2={y(maximo * f)} className="stroke-slate-200" />

@@ -31,10 +31,12 @@ export const NAV_ITEMS = [
   { path: '/novedades', label: 'Novedades Urgentes', icon: 'clock', roles: SOLO_ANALISTA, section: 'Reporte a TransUnion', Page: lazy(() => import('../features/updates/UpdatesPage')) },
   { path: '/respaldos', label: 'Respaldos', icon: 'archive', roles: SOLO_ANALISTA, section: 'Reporte a TransUnion', Page: lazy(() => import('../features/backups/BackupsPage')) },
   { path: '/dashboard', label: 'Dashboard de Cartera', icon: 'chart', roles: SOLO_ANALISTA, section: 'Análisis', Page: lazy(() => import('../features/dashboard/DashboardPage')) },
+  { path: '/score', label: 'Score de Riesgo', icon: 'gauge', roles: SOLO_ANALISTA, section: 'Análisis', Page: lazy(() => import('../features/score/ScorePage')) },
   { path: '/reportes-complementarios', label: 'Reportes Complementarios', icon: 'download', roles: SOLO_ANALISTA, section: 'Análisis', Page: lazy(() => import('../features/supplementary-reports/SupplementaryReportsPage')) },
   { path: '/parametrizacion', label: 'Parametrización de Conceptos', icon: 'gear', roles: SOLO_ADMIN, section: 'Configuración', Page: lazy(() => import('../features/parameters/ParametersPage')) },
   { path: '/entidad', label: 'Datos de la Entidad', icon: 'wallet', roles: SOLO_ADMIN, section: 'Configuración', Page: lazy(() => import('../features/entity/EntityPage')) },
   { path: '/homologacion-estados', label: 'Homologación de Estados', icon: 'layers', roles: SOLO_ADMIN, section: 'Configuración', Page: lazy(() => import('../features/state-mapping/StateMappingPage')) },
+  { path: '/parametros-score', label: 'Parámetros del Score', icon: 'sliders', roles: SOLO_ADMIN, section: 'Configuración', Page: lazy(() => import('../features/score/ScoreParamsPage')) },
   { path: '/usuarios', label: 'Gestión de Usuarios', icon: 'user', roles: SOLO_ADMIN, section: 'Administración', Page: lazy(() => import('../features/users/UsersPage')) },
   { path: '/auditoria', label: 'Auditoría', icon: 'shield', roles: SOLO_ADMIN, section: 'Administración', Page: lazy(() => import('../features/audit/AuditPage')) },
 ]

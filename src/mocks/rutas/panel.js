@@ -9,6 +9,7 @@ import { corteVigente } from './ciclos'
 import { espera, exigirSesion, SOLO_ANALISTA, url } from '../utilidades'
 import { aEntidad } from './entidad'
 import { conRespaldo } from './reporte'
+import { casosJuridicos, deudores, panelAvisos, proximoCorte } from './cumplimiento'
 
 export function panelResumen() {
   const cartera = resumenCartera(db.obligaciones, corteVigente())
@@ -24,6 +25,11 @@ export function panelResumen() {
     // Mismo conteo que las tarjetas de la pantalla 9 (solo abiertas).
     con_dos_o_mas_cuotas: cartera.por_cuotas_mora.dos_a_tres + cartera.por_cuotas_mora.cuatro_o_mas,
     entidad_con_marcador: aEntidad(db.entidad).con_marcador,
+    // Contrato 0.11 (mockups de la Iteración 3): avisos previos, alto riesgo y revisión jurídica.
+    avisos_pendientes: panelAvisos().resumen.pendientes,
+    proximo_corte: proximoCorte(),
+    deudores_alto_riesgo: deudores().filter((d) => d.nivel === 'ALTO').length,
+    revision_juridica_pendiente: casosJuridicos().resumen.pendientes,
   }
 }
 

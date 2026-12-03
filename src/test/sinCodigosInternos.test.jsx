@@ -35,6 +35,8 @@ const TITULOS = {
   '/respaldos': 'Respaldos de los Reportes',
   '/consulta': 'Consulta de Obligación',
   '/dashboard': 'Dashboard de Cartera',
+  '/score': 'Score de Riesgo de Incumplimiento',
+  '/parametros-score': 'Parámetros del Score de Riesgo',
   '/avisos-previos': 'Aviso Previo al Deudor',
   '/revision-juridica': 'Revisión Jurídica',
   '/reportes-complementarios': 'Reportes Complementarios',

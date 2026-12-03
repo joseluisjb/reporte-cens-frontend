@@ -360,6 +360,21 @@ Plantilla de PR:
 > **IA:** (se usó apoyo de IA para… / no se usó IA)
 > **Datos sensibles:** no hay datos reales, credenciales ni `.env`.
 
+## 10.1 Iteración 3: lo que les queda a Angel y a Omar
+
+Las pantallas 16 a 23 de los mockups de la Iteración 3 ya funcionan contra los mocks (contrato 0.11). Johan dejó una **versión base** de tres componentes visuales que el documento de reparto pone a nombre de Angel y Omar. Cada uno lo completa en su rama y su PR hacia `dev`, **sin tocar** servicios, mappers, mocks, `endpoints.js` ni la navegación. Si les falta un dato, se lo piden a Johan. No se instalan librerías de gráficas: todo va en SVG o CSS.
+
+| Quién | Componente | Dónde se usa | Qué falta |
+|---|---|---|---|
+| Angel (tarea 146) | `src/features/dashboard/BarrasHorizontales.jsx` (`items: [{ clave, etiqueta, valor, color? }]`, `formato`, `label`) | Dashboard de Cartera: «Obligaciones por estado» y «Obligaciones por edad de mora» | Estilo del mockup (`hbars`): tooltip, un color por estado con los tokens `estado-*` y una tabla equivalente en «Ver los datos en tabla». Pruebas: valores y etiquetas, barra proporcional y axe. |
+| Omar (tarea 142) | `src/features/notices/SituacionAvisoBadge.jsx` (`situacion: A_TIEMPO`, `FUERA_DE_PLAZO`, `REBOTADO` o `SIN_AVISO`) | Aviso Previo al Deudor (tabla) | Estilo del mockup. Siempre con texto, nunca solo color. Pruebas: los cuatro estados. |
+| Omar (tarea 150) | `src/features/score/ScoreBar.jsx` (`score` de 0 a 100, `nivel: ALTO`, `MEDIO` o `BAJO`) | Score de Riesgo (tabla) | Estilo del mockup (`scoreBar`): el número siempre a la vista y contraste AA. Pruebas: ancho de la barra, número y nivel. |
+
+**Reglas de las pantallas de la HU-E:**
+- El aviso previo exige **20 días calendario** (guía C-39). En pantalla no se escriben códigos RF ni «por confirmar».
+- Los textos de situación, medio y alerta jurídica están en `src/features/compliance/textos.js`.
+- Las pruebas de cada pantalla están en `src/test/respaldos.test.jsx`, `consultaReportes.test.jsx`, `avisoJuridica.test.jsx`, `dashboard.test.jsx` y `score.test.jsx`. Tienen que seguir pasando.
+
 ## 11. ¿Dudas?
 
 Pregúntale a Johan antes de cambiar algo fuera de tu carpeta. Si el backend todavía no tiene un endpoint, **no lo inventes como definitivo**: déjalo en el mock, márcalo como "propuesto" en `endpoints.js` y anótalo en `docs/PENDIENTES_BACKEND.md`.

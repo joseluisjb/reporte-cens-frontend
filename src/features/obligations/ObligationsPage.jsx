@@ -1,8 +1,6 @@
 // Obligaciones y Estados (pantalla 9, HU-B), solo Analista de Cartera. Mockup v3: vObligaciones.
 // Cubre RF10–RF17, RF19, RF45–RF47, RF49, RF50 y RF52: KPIs por estado que filtran, la tarjeta «Cuotas
-// en mora por obligación», la búsqueda, la tabla paginada y el detalle en un panel lateral. De la
-// Iteración 3 (contrato 0.10): la búsqueda avanzada y el score en la tabla (RF32, RF42), la exportación a
-// Excel o CSV (RF33) y la llegada desde el dashboard con el filtro puesto (RF39).
+// en mora por obligación», la búsqueda, la tabla paginada y el detalle en un panel lateral.
 // Los filtros y la obligación abierta viven en la URL (ver obligationsValidation.js), así que el panel
 // puede enlazar a `?cuotas_mora_min=2` y la pantalla 12 a `?obligacion=<id>`.
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
@@ -13,12 +11,10 @@ import { mensajeDeError } from '../../lib/api'
 import { formatearFechaISO, plural } from '../../lib/format'
 import { usePageTitle } from '../../lib/usePageTitle'
 import { descripcionEstado } from '../transunion/catalogosTU'
-import BusquedaAvanzada from './BusquedaAvanzada'
-import ExportarConsulta from './ExportarConsulta'
 import ObligationDetailPanel from './ObligationDetailPanel'
 import ObligationsTable from './ObligationsTable'
 import { getObligationsSummary, LIMITE_OBLIGACIONES, listObligations } from './obligationsService'
-import { aConsulta, FILTRO_ELIMINADAS, hayBusquedaAvanzada, LARGO_MAXIMO_BUSQUEDA, leerFiltros } from './obligationsValidation'
+import { aConsulta, FILTRO_ELIMINADAS, LARGO_MAXIMO_BUSQUEDA, leerFiltros } from './obligationsValidation'
 
 const ESPERA_BUSQUEDA_MS = 300
 
@@ -27,9 +23,6 @@ export default function ObligationsPage() {
   const [params, setParams] = useSearchParams()
   const filtros = useMemo(() => leerFiltros(params), [params])
   const { estado, cuotasMoraMin, q, desplazamiento, obligacionId } = filtros
-  // NIT o cédula de la búsqueda avanzada: dato personal, no va en la URL.
-  const [identificacion, setIdentificacion] = useState('')
-  const consulta = useMemo(() => aConsulta(filtros, identificacion), [filtros, identificacion])
 
   // Cambia parámetros de la URL sin perder los demás. `null` o '' quita el parámetro.
   const cambiarParams = useCallback(
@@ -52,13 +45,6 @@ export default function ObligationsPage() {
   const buscar = useCallback((texto) => cambiarParams({ q: texto, desde: null }, { reemplazar: true }), [cambiarParams])
   const quitarCuotas = useCallback(() => cambiarParams({ cuotas_mora_min: null, desde: null }), [cambiarParams])
   const irAPagina = useCallback((nuevo) => cambiarParams({ desde: nuevo || null }), [cambiarParams])
-  const aplicarBusqueda = useCallback(
-    ({ params: cambios, identificacion: id }) => {
-      setIdentificacion(id)
-      cambiarParams({ ...cambios, desde: null })
-    },
-    [cambiarParams],
-  )
 
   return (
     <>
@@ -69,10 +55,7 @@ export default function ObligationsPage() {
         </Link>
       </PageHeader>
       <ResumenCartera estado={estado} onFiltrarEstado={filtrarEstado} />
-      <BusquedaAvanzada filtros={filtros} identificacion={identificacion} onAplicar={aplicarBusqueda} />
       <ListaObligaciones
-        consulta={consulta}
-        sinFiltros={!estado && cuotasMoraMin == null && !q && !hayBusquedaAvanzada(filtros, identificacion)}
         estado={estado}
         cuotasMoraMin={cuotasMoraMin}
         q={q}
@@ -217,7 +200,7 @@ function CuotasEnMora({ resumen }) {
 
 // Búsqueda, tabla y paginación. Los filtros y la página salen de la URL: cada combinación es una
 // consulta, y mientras no llega su respuesta se muestra la carga (nunca filas de otro filtro).
-function ListaObligaciones({ consulta: filtrosConsulta, sinFiltros, estado, cuotasMoraMin, q, desplazamiento, onBuscar, onIrAPagina, onQuitarCuotas, onVerDetalle }) {
+function ListaObligaciones({ estado, cuotasMoraMin, q, desplazamiento, onBuscar, onIrAPagina, onQuitarCuotas, onVerDetalle }) {
   const [texto, setTexto] = useState(q)
   const [pagina, setPagina] = useState(null) // { items, total, clave, consulta, desplazamiento } | null
   const [fallo, setFallo] = useState(null) // { consulta, mensaje } | null
@@ -242,7 +225,8 @@ function ListaObligaciones({ consulta: filtrosConsulta, sinFiltros, estado, cuot
     return () => clearTimeout(t)
   }, [texto, onBuscar])
 
-  const clave = JSON.stringify(filtrosConsulta)
+  const clave = `${estado}|${cuotasMoraMin ?? ''}|${q}`
+  const sinFiltros = !estado && cuotasMoraMin == null && !q
   // Cada consulta (filtros, página e intento) tiene su clave: está cargando mientras no haya llegado
   // ni la página ni el error de esa consulta. Una respuesta de una consulta anterior se descarta.
   const consulta = `${clave}#${desplazamiento}#${intento}`
@@ -254,14 +238,14 @@ function ListaObligaciones({ consulta: filtrosConsulta, sinFiltros, estado, cuot
 
   useEffect(() => {
     let cancelado = false
-    listObligations({ ...filtrosConsulta, limite: LIMITE_OBLIGACIONES, desplazamiento }).then(
+    listObligations({ ...aConsulta({ estado, cuotasMoraMin, q }), limite: LIMITE_OBLIGACIONES, desplazamiento }).then(
       (r) => !cancelado && setPagina({ ...r, clave, consulta, desplazamiento }),
       (err) => !cancelado && setFallo({ consulta, mensaje: mensajeDeError(err) }),
     )
     return () => {
       cancelado = true
     }
-  }, [filtrosConsulta, desplazamiento, clave, consulta])
+  }, [estado, cuotasMoraMin, q, desplazamiento, clave, consulta])
 
   return (
     <>
@@ -293,9 +277,6 @@ function ListaObligaciones({ consulta: filtrosConsulta, sinFiltros, estado, cuot
             {estado === FILTRO_ELIMINADAS && ' eliminadas en TransUnion'} · Haz clic en el número para ver el detalle
           </p>
         )}
-        <div className="ml-auto">
-          <ExportarConsulta consulta={filtrosConsulta} total={vista?.clave === clave ? vista.total : 0} />
-        </div>
       </div>
 
       {error && (

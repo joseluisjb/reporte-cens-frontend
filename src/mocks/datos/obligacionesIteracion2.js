@@ -9,7 +9,6 @@
 // del mockup. Los nombres, números y valores son inventados.
 import { descripcionEstado, edadMoraDesdeDias, esEstadoDeCierre } from '../../features/transunion/catalogosTU'
 import { formatearFechaISO } from '../../lib/format'
-import { calcularScore, PESOS_POR_DEFECTO, semaforoDe } from '../score'
 
 export const FECHA_ULTIMO_CICLO = '2026-09-30'
 
@@ -41,12 +40,12 @@ export const obligacion = (datos) => ({ ...base, ...datos })
 
 export const obligacionesIniciales = () => [
   obligacion({
-    id: 1, veces_mora: 1, numero: '2257-4156', titular: 'Carlos Andrés Rueda', concepto: 30, estado: '01', saldo: 1276016, cuota: 98000,
+    id: 1, numero: '2257-4156', titular: 'Carlos Andrés Rueda', concepto: 30, estado: '01', saldo: 1276016, cuota: 98000,
     valor_inicial: 1600000, ingreso: '2026-03-31', vencidas: cuotas(['2026-09-07', 98000]),
     eventos: eventos(['2026-03-31', '01', 'Primer reporte en Vigente, al día'], ['2026-09-30', '01', 'Una cuota sin pagar: 23 días de mora (edad 00, con valor en mora)']),
   }),
   obligacion({
-    id: 2, veces_mora: 2, numero: '2258-7731', titular: 'María Fernanda Ortiz', concepto: 3625, estado: '01', saldo: 842300, cuota: 70000,
+    id: 2, numero: '2258-7731', titular: 'María Fernanda Ortiz', concepto: 3625, estado: '01', saldo: 842300, cuota: 70000,
     valor_inicial: 1050000, ingreso: '2026-02-28', vencidas: cuotas(['2026-08-14', 70000], ['2026-09-14', 70000]),
     eventos: eventos(
       ['2026-02-28', '01', 'Primer reporte en Vigente, al día'],
@@ -55,7 +54,7 @@ export const obligacionesIniciales = () => [
     ),
   }),
   obligacion({
-    id: 3, veces_mora: 1, numero: '2259-1092', titular: 'Jorge Iván Salcedo', concepto: 3588, estado: '02', saldo: 0, cuota: 0, cuota_antes_cierre: 85000,
+    id: 3, numero: '2259-1092', titular: 'Jorge Iván Salcedo', concepto: 3588, estado: '02', saldo: 0, cuota: 0, cuota_antes_cierre: 85000,
     valor_inicial: 1020000, ingreso: '2025-11-30',
     cierre: { fecha_corte: '2026-09-30', fecha_pago: '2026-09-12', modo_extincion: VOLUNTARIO, tipo_pago: VOLUNTARIO },
     pagos: [{ fecha_corte: '2026-09-30', valor: 170000, aplicado_a: 'Cuotas del 2026-08-12 y del 2026-09-12 (pago total)', nota: null }],
@@ -67,7 +66,7 @@ export const obligacionesIniciales = () => [
     ),
   }),
   obligacion({
-    id: 4, veces_mora: 4, numero: '2260-5543', titular: 'Diana Patricia Niño', concepto: 3801, estado: '01', saldo: 3112450, cuota: 215000,
+    id: 4, numero: '2260-5543', titular: 'Diana Patricia Niño', concepto: 3801, estado: '01', saldo: 3112450, cuota: 215000,
     valor_inicial: 4300000, ingreso: '2025-12-31', atrasos_permitidos: 6, en_reclamo: true,
     vencidas: cuotas(['2026-06-10', 215000], ['2026-07-10', 215000], ['2026-08-10', 215000], ['2026-09-10', 215000]),
     eventos: eventos(
@@ -80,12 +79,12 @@ export const obligacionesIniciales = () => [
     ),
   }),
   obligacion({
-    id: 5, veces_mora: 1, numero: '2261-8820', titular: 'Luis Fernando Cáceres', concepto: 30, estado: '01', saldo: 498700, cuota: 41000,
+    id: 5, numero: '2261-8820', titular: 'Luis Fernando Cáceres', concepto: 30, estado: '01', saldo: 498700, cuota: 41000,
     valor_inicial: 615000, ingreso: '2026-01-31', vencidas: cuotas(['2026-09-15', 41000]),
     eventos: eventos(['2026-01-31', '01', 'Primer reporte en Vigente, al día'], ['2026-09-30', '01', 'Una cuota sin pagar: 15 días de mora']),
   }),
   obligacion({
-    id: 6, veces_mora: 2, numero: '2262-3318', titular: 'Centro Educativo Las Palmas', concepto: 3839, estado: '01', saldo: 1904120, cuota: 160000,
+    id: 6, numero: '2262-3318', titular: 'Centro Educativo Las Palmas', concepto: 3839, estado: '01', saldo: 1904120, cuota: 160000,
     valor_inicial: 2400000, ingreso: '2026-04-30', en_reclamo: true, vencidas: cuotas(['2026-08-23', 160000], ['2026-09-23', 160000]),
     eventos: eventos(
       ['2026-04-30', '01', 'Primer reporte en Vigente, al día'],
@@ -95,7 +94,7 @@ export const obligacionesIniciales = () => [
     ),
   }),
   obligacion({
-    id: 7, veces_mora: 5, numero: '2250-0987', titular: 'Hotel Mirador Cúcuta', concepto: 3588, estado: '03', saldo: 5420000, cuota: 270000,
+    id: 7, numero: '2250-0987', titular: 'Hotel Mirador Cúcuta', concepto: 3588, estado: '03', saldo: 5420000, cuota: 270000,
     valor_inicial: 6480000, ingreso: '2025-06-30', caducado: true,
     vencidas: cuotas(['2026-04-27', 270000], ['2026-05-27', 270000], ['2026-06-27', 270000], ['2026-07-27', 270000], ['2026-08-27', 270000], ['2026-09-27', 270000]),
     eventos: eventos(
@@ -105,7 +104,7 @@ export const obligacionesIniciales = () => [
     ),
   }),
   obligacion({
-    id: 8, veces_mora: 5, numero: '2244-6410', titular: 'Transportes Catatumbo S.A.S.', concepto: 3801, estado: '06', saldo: 2980000, cuota: 190000,
+    id: 8, numero: '2244-6410', titular: 'Transportes Catatumbo S.A.S.', concepto: 3801, estado: '06', saldo: 2980000, cuota: 190000,
     valor_inicial: 4560000, ingreso: '2025-01-31', caducado: true,
     vencidas: cuotas(
       ['2026-02-02', 190000], ['2026-03-02', 190000], ['2026-04-02', 190000], ['2026-05-02', 190000],
@@ -119,7 +118,7 @@ export const obligacionesIniciales = () => [
     ),
   }),
   obligacion({
-    id: 9, veces_mora: 2, numero: '2241-3302', titular: 'Panadería El Trigal', concepto: 30, estado: '07', saldo: 0, cuota: 0, cuota_antes_cierre: 60000,
+    id: 9, numero: '2241-3302', titular: 'Panadería El Trigal', concepto: 30, estado: '07', saldo: 0, cuota: 0, cuota_antes_cierre: 60000,
     valor_inicial: 1200000, ingreso: '2025-02-28',
     cierre: { fecha_corte: '2026-08-31', fecha_pago: '2026-08-20', modo_extincion: VOLUNTARIO, tipo_pago: VOLUNTARIO },
     eventos: eventos(
@@ -130,12 +129,12 @@ export const obligacionesIniciales = () => [
     ),
   }),
   obligacion({
-    id: 10, veces_mora: 0, numero: '2263-9004', titular: 'Ferretería La Esquina', concepto: 3588, estado: '01', saldo: 1450000, cuota: 120000,
+    id: 10, numero: '2263-9004', titular: 'Ferretería La Esquina', concepto: 3588, estado: '01', saldo: 1450000, cuota: 120000,
     valor_inicial: 1450000, ingreso: '2026-09-30', primer_reporte: true,
     eventos: eventos(['2026-09-30', '01', 'Ingresa en este corte: primer reporte en Vigente, al día']),
   }),
   obligacion({
-    id: 11, veces_mora: 0, numero: '2255-7788', titular: 'Inversiones Pamplona S.A.S.', concepto: 3801, estado: '02', saldo: 0, cuota: 0, cuota_antes_cierre: 230000,
+    id: 11, numero: '2255-7788', titular: 'Inversiones Pamplona S.A.S.', concepto: 3801, estado: '02', saldo: 0, cuota: 0, cuota_antes_cierre: 230000,
     valor_inicial: 4600000, ingreso: '2025-08-31', refinanciada_en: { obligacion_id: 12, numero_obligacion: '2271-5502' },
     cierre: { fecha_corte: '2026-09-30', fecha_pago: '2026-09-28', modo_extincion: REFINANCIACION, tipo_pago: NO_VOLUNTARIO },
     eventos: eventos(
@@ -144,7 +143,7 @@ export const obligacionesIniciales = () => [
     ),
   }),
   obligacion({
-    id: 12, veces_mora: 0, numero: '2271-5502', titular: 'Inversiones Pamplona S.A.S.', concepto: 3801, estado: '01', saldo: 4380000, cuota: 165000,
+    id: 12, numero: '2271-5502', titular: 'Inversiones Pamplona S.A.S.', concepto: 3801, estado: '01', saldo: 4380000, cuota: 165000,
     valor_inicial: 4380000, ingreso: '2026-09-28', primer_reporte: true,
     reestructuracion: {
       numero_reestructuraciones: 1,
@@ -215,38 +214,11 @@ function posiblesTransiciones(o) {
 // Una obligación nacida de una refinanciación guarda la del titular original (`numero_identificacion`).
 export const identificacion = (o) => o.numero_identificacion ?? `******${String(o.id).padStart(4, '0')}`
 
-// Número completo FICTICIO detrás del enmascarado (los mismos últimos 4 dígitos). Solo lo usa el filtro
-// `identificacion` de la consulta (RF32), que en el backend se compara con el número real; nunca sale en
-// una respuesta.
-export const identificacionCompleta = (o) => `880000${identificacion(o).slice(-4)}`
-
-// Mes del último corte en que se reportó la obligación (`AAAA-MM`): el del cierre si ya cerró, o el del
-// último ciclo. Es lo que filtran `desde` y `hasta` de la consulta (RF32).
-export const mesDeReporte = (o, corte = FECHA_ULTIMO_CICLO) => (o.cierre?.fecha_corte ?? corte).slice(0, 7)
-
-// Score de riesgo (RF40, RF42): solo las abiertas y no eliminadas; el mock lo calcula al leer con los pesos
-// vigentes (el backend lo guarda al calcular el corte).
-function scoreDe(o, mora, pesos) {
-  if (o.eliminada || esEstadoDeCierre(o.estado)) return null
-  return calcularScore({ edadMora: mora.edad, vecesEnMora: o.veces_mora ?? 0, saldo: o.saldo, valorInicial: o.valor_inicial }, pesos)
-}
-
-// Notificación previa (RF36). Se requiere en una obligación abierta, en mora y que va a su primer reporte.
-// `o.notificacion` guarda el último envío: { fecha_envio, vence_el }.
-function notificacionPreviaDe(o, mora, hoy) {
-  const requiere = o.primer_reporte && mora.pendientes.length > 0 && !o.eliminada && !esEstadoDeCierre(o.estado)
-  if (!requiere) return { estado: 'NO_REQUERIDA', fecha_envio: o.notificacion?.fecha_envio ?? null, vence_el: o.notificacion?.vence_el ?? null, puede_reportar: true }
-  if (!o.notificacion) return { estado: 'PENDIENTE', fecha_envio: null, vence_el: null, puede_reportar: false }
-  return { estado: 'ENVIADA', fecha_envio: o.notificacion.fecha_envio, vence_el: o.notificacion.vence_el, puede_reportar: o.notificacion.vence_el <= hoy }
-}
-
 // `corte`: fecha del último ciclo ejecutado (la mora y los días se calculan a esa fecha).
-// `opciones`: { pesos } del score (por defecto 40/30/30) y { hoy } para el plazo de la notificación previa.
-export const aResumen = (o, corte = FECHA_ULTIMO_CICLO, opciones = {}) => resumenConMora(o, moraAlCorte(o, corte), opciones)
+export const aResumen = (o, corte = FECHA_ULTIMO_CICLO) => resumenConMora(o, moraAlCorte(o, corte))
 
 // Con la mora ya calculada (aDetalle la reutiliza para no repetir el cálculo).
-function resumenConMora(o, mora, { pesos = PESOS_POR_DEFECTO, hoy = FECHA_ULTIMO_CICLO } = {}) {
-  const score = scoreDe(o, mora, pesos)
+function resumenConMora(o, mora) {
   return {
     obligacion_id: o.id,
     numero_obligacion: o.numero,
@@ -264,16 +236,13 @@ function resumenConMora(o, mora, { pesos = PESOS_POR_DEFECTO, hoy = FECHA_ULTIMO
     en_reclamo: o.en_reclamo,
     eliminada: o.eliminada,
     requiere_revision: o.requiere_revision,
-    score_riesgo: score,
-    semaforo: semaforoDe(score),
-    notificacion_previa: notificacionPreviaDe(o, mora, hoy),
   }
 }
 
-export function aDetalle(o, corte = FECHA_ULTIMO_CICLO, opciones = {}) {
+export function aDetalle(o, corte = FECHA_ULTIMO_CICLO) {
   const mora = moraAlCorte(o, corte)
   return {
-    ...resumenConMora(o, mora, opciones),
+    ...resumenConMora(o, mora),
     motivo_revision: o.motivo_revision,
     concepto: { codigo: o.concepto, descripcion: CONCEPTOS[o.concepto] ?? null },
     fecha_ingreso: o.ingreso,

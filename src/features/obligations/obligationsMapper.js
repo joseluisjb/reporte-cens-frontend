@@ -3,8 +3,7 @@
 //
 //   ObligacionResumen   → { id, numeroObligacion, nombreTitular, identificacion (ENMASCARADA), estado, edadMora,
 //                           diasMora, cuotasMora, valorMora, valorSaldo, cerrada, primerReporte, caducado,
-//                           enReclamo, eliminada, requiereRevision, scoreRiesgo, semaforo, notificacionPrevia }
-//                         (los tres últimos son del contrato 0.10, RF36 y RF42; null si el backend no los manda)
+//                           enReclamo, eliminada, requiereRevision }
 //   ObligacionDetalle   → lo anterior + concepto, valores (RF52), exigibilidad (RF49), cierre, pagoMora,
 //                           reestructuracion, refinanciadaEn, cuotasVencidas, pagos, posiblesTransiciones…
 //   ResumenObligaciones → { fechaUltimoCiclo, total, abiertas, porEstado, eliminadas, porCuotasMora, financiacionesNuevas }
@@ -42,16 +41,7 @@ export function mapObligacionResumen(raw) {
     enReclamo: raw.en_reclamo,
     eliminada: raw.eliminada,
     requiereRevision: raw.requiere_revision,
-    scoreRiesgo: raw.score_riesgo ?? null,
-    semaforo: raw.semaforo ?? null,
-    notificacionPrevia: mapNotificacionPreviaResumen(raw.notificacion_previa),
   }
-}
-
-// NotificacionPreviaResumen (contrato 0.10, RF36) → { estado, fechaEnvio (Date), venceEl ('AAAA-MM-DD'), puedeReportar } o null.
-function mapNotificacionPreviaResumen(raw) {
-  if (!raw) return null
-  return { estado: raw.estado, fechaEnvio: raw.fecha_envio ? new Date(raw.fecha_envio) : null, venceEl: fecha(raw.vence_el), puedeReportar: raw.puede_reportar }
 }
 
 function mapCierre(raw) {
@@ -135,15 +125,6 @@ export const mapObligacionesFieldErrors = (fe = {}) => ({
   abierta: fe.abierta,
   cuotasMoraMin: fe.cuotas_mora_min,
   q: fe.q,
-  // Consulta avanzada (contrato 0.10, RF32, RF42)
-  mesDesde: fe.desde,
-  mesHasta: fe.hasta,
-  numero: fe.numero_obligacion,
-  identificacion: fe.identificacion,
-  semaforo: fe.semaforo,
-  scoreMin: fe.score_min,
-  scoreMax: fe.score_max,
-  formato: fe.formato,
 })
 
 // ConteoEstado { estado_tu, cantidad } → { estado: { codigo, descripcion }, cantidad } (pantalla 9 y panel).

@@ -1,7 +1,6 @@
 // Tabla de obligaciones de la pantalla 9 (mockup v3: oblRows). El número abre el detalle; las cerradas
 // llevan candado (RF13, RF16) y las etiquetas «Primer reporte», «Revisar», «Eliminada en TransUnion»,
-// «En reclamo» y «Crédito caducado» salen de los campos del contrato. La columna Score muestra el semáforo
-// del score de riesgo (Iteración 3, RF42).
+// «En reclamo» y «Crédito caducado» salen de los campos del contrato.
 import { memo } from 'react'
 import { Badge, Table } from '../../components/ui'
 import { formatearCOP } from '../../lib/format'
@@ -9,7 +8,6 @@ import CandadoCerrada from '../transunion/CandadoCerrada'
 import CuotasMoraBadge from '../transunion/CuotasMoraBadge'
 import EdadMoraBadge from '../transunion/EdadMoraBadge'
 import EstadoBadge from '../transunion/EstadoBadge'
-import SemaforoScore from '../score/SemaforoScore'
 import PrimerReporte from './PrimerReporte'
 
 export default function ObligationsTable({ obligaciones, onVerDetalle }) {
@@ -27,7 +25,6 @@ export default function ObligationsTable({ obligaciones, onVerDetalle }) {
           <th scope="col" className="text-right!">
             Saldo
           </th>
-          <th scope="col">Score de riesgo</th>
         </tr>
       </thead>
       <tbody>
@@ -82,9 +79,6 @@ const FilaObligacion = memo(function FilaObligacion({ obligacion: o, onVerDetall
         </div>
       </td>
       <td className="text-right whitespace-nowrap">{formatearCOP(o.valorSaldo)}</td>
-      <td>
-        <SemaforoScore score={o.scoreRiesgo} semaforo={o.semaforo} />
-      </td>
     </tr>
   )
 })

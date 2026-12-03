@@ -376,20 +376,22 @@ Lo que sí coincide campo por campo con el contrato (serializers y vistas): cicl
 
 ---
 
-## 6. Iteración 3 (HU-E): endpoints del contrato 0.10, propuesta
+## 6. Iteración 3 (HU-E): endpoints del contrato 0.11, propuesta
 
-Todo lo de esta sección es **propuesta**: el backend todavía no lo implementa y el frontend lo construye contra mocks con los ejemplos de `docs/contrato/openapi.yaml` (decisiones 29 y 30 del README del contrato). Reparto del documento de la Iteración 3: Clara lidera el backend; Dilan, Santiago y Angel apoyan.
+Todo lo de esta sección es **propuesta**: el backend todavía no lo implementa y el frontend lo construye contra mocks con el contrato 0.11, que sigue los **mockups de la Iteración 3** (pantallas 16 a 23) y las fichas del FP-15. Reemplaza a la 0.10, que seguía el documento de reparto (decisiones 29 a 31 del README del contrato). Las reglas legales salen de la guía (`docs/CAMBIOS_GUIA_TU.md`): aviso previo de **20 días calendario** (C-39) y revisión jurídica a los 18 meses y 8 años (C-41).
 
 | RF | Qué falta en el backend | Quién (documento) |
 |---|---|---|
-| RF32, RF42 | `GET /obligaciones/` con los filtros `desde`, `hasta`, `numero_obligacion`, `identificacion`, `semaforo`, `score_min` y `score_max`, y los campos `score_riesgo`, `semaforo` y `notificacion_previa` en cada fila y en el detalle | Clara · Dilan |
-| RF33 | `GET /obligaciones/exportar/?formato=xlsx` o `csv`, con los mismos filtros y `corte_id`; encabezados y enmascarado de identificación; `413` por tope de filas (por confirmar); registro `exportacion` en la auditoría | Clara · Dilan |
-| RF34 | Guardar la copia al generar el archivo (`NV_RESPALDO_ARCHIVO`, SHA-256), devolver `respaldo` en `POST /extracciones/{id}/archivo/` y `GET /archivos/{id}/respaldo/` | Clara · Dilan |
-| RF36 | `POST /obligaciones/{id}/notificar-previa/` (Apps Script, `NV_NOTIFICACION_PREVIA`), `GET /obligaciones/{id}/notificaciones-previas/` y la regla correctiva `NOTIFICACION_PREVIA_PENDIENTE` en `validar` | Clara |
-| RF37 | Comando diario `manage.py caducar_obligaciones` y los campos `fecha_extincion`, `fecha_caducidad` y `dias_para_caducar` del detalle | Clara |
-| RF56 | `GET`/`PUT /parametros/caducidad/` (el Administrador escribe; bitácora con valor anterior y nuevo) | Clara |
-| RF38, RF39 | `GET /dashboard/` con `por_estado`, `mora_mensual` (6 meses, ceros incluidos), `notificaciones_pendientes`, `score_promedio` y `scores_distribucion`, cada uno con su `filtro` | Clara · Dilan |
-| RF40, RF41 | `POST /extracciones/{id}/calcular-score/`, `GET /obligaciones/{id}/score/` y `GET`/`PUT /parametros/score/` (los pesos suman 100; el `PUT` recalcula el último corte) | Clara · Santiago |
-| Base de datos | `NV_NOTIFICACION_PREVIA`, `NV_RESPALDO_ARCHIVO`, `NV_SCORE_RIESGO` y `NV_PARAM_SCORE` (script de Angel, tarea 1.4.3.2) | Angel |
+| RF32 | `GET /obligaciones/?q=` que también busque por los últimos dígitos de la identificación; `GET /obligaciones/{id}/reportes/` y `GET /obligaciones/{id}/cumplimiento/` | Clara · Dilan |
+| RF33 | `GET /reportes-complementarios/tipos/`, `GET`/`POST /reportes-complementarios/` y su descarga en Excel o **PDF** (6 tipos + histórico de una obligación); auditoría `exportacion` | Clara · Dilan |
+| RF34 | Guardar al generar el archivo una copia del archivo **y de la información fuente** (`NV_RESPALDO_ARCHIVO`, SHA-256); `respaldo` y `n_retenidas` en `Archivo`; `GET /respaldos/`, `POST /respaldos/{id}/verificar/`, `GET /respaldos/{id}/descarga/`; `409 sin_respaldo` en `registrar-envio` | Clara · Dilan |
+| RF36, RF37 | `GET`/`POST /avisos-previos/` y `POST /avisos-previos/masivo/` (correo y SMS por Apps Script, carta registrada a mano), parámetro `PLAZO_AVISO_PREVIO` (20), retención en el archivo y regla `RETENCION_AVISO_PREVIO` | Clara |
+| RF56 (C-41) | `GET /revision-juridica/` y `PUT /revision-juridica/{numero_obligacion}/`; retención y regla `RETENCION_REVISION_JURIDICA` | Clara |
+| RF38, RF39 | `GET /dashboard/` con `desde`, `hasta`, `rango_mora` y `orden` | Clara · Dilan |
+| RF40–RF42 | `GET /score/` (por **deudor**, 4 variables, niveles por umbral), `GET`/`PUT /parametros/score/`, `POST /parametros/score/simular/`, `GET /parametros/score/historial/` | Clara · Santiago |
+| Panel | `avisos_pendientes`, `proximo_corte`, `deudores_alto_riesgo` y `revision_juridica_pendiente` en `/panel/resumen/` | Clara |
+| Base de datos | Tablas del aviso previo, respaldo, concepto jurídico, parámetros y resultados del score | Angel |
 
-**Suposiciones del frontend** (si alguna es falsa, díganlo y se cambia primero el contrato): `desde` y `hasta` filtran por el mes del corte; el score llega `null` en las obligaciones cerradas o eliminadas; la notificación previa solo aplica a obligaciones en mora con `primer_reporte: true`; el plazo se parametriza en número y unidad (`DIAS_HABILES` o `DIAS_CALENDARIO`) porque la jurídica de CENS todavía no lo confirma.
+**Diferencia con lo que ya hay en el backend (`main` 3d2b893):** `ciclo/score.py` (PR #112) calcula un score **por obligación** con tres variables (edad de mora, veces en mora y saldo relativo, 40/30/30) y semáforo 33/66, como el documento de reparto. RF40 (FP-15 y mockup) pide el score **por deudor** con veces en mora, monto promedio, tendencia y pagos parciales (35/25/25/15), umbral de alto riesgo (60) y niveles Alto, Medio y Bajo; la normalización está en la descripción de `GET /score/`.
+
+**Por confirmar con jurídica o CENS:** qué hacer con la obligación retenida en un reporte total (C-42), la regla de las obligaciones de hasta el 15 % de un SMMLV (C-40), los topes de normalización del score y el tiempo de conservación de los respaldos.

@@ -87,6 +87,7 @@ const COLECCIONES = [
   'eliminaciones',
   'rectificaciones',
   'reclamos',
+  'verificacionesRespaldo',
 ]
 
 const inicial = () => ({
@@ -114,6 +115,8 @@ const inicial = () => ({
   eliminaciones: eliminacionesIniciales(),
   rectificaciones: rectificacionesIniciales(),
   reclamos: reclamosIniciales(),
+  // Iteración 3 (RF34): última verificación de cada respaldo, por id. El del 31/08 ya se verificó (mockup).
+  verificacionesRespaldo: { 1: { verificado_en: '2026-09-01T09:21:00-05:00', integro: true } },
 })
 
 // Lo guardado se mezcla sobre los valores iniciales POR COLECCIÓN: una pestaña guardada antes de que

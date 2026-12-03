@@ -36,7 +36,7 @@ export const validacionesDe = (corte) => validacionesDelCorte(corte, { entidadCo
 // El contenido de cada archivo se guarda en `db.contenidosArchivo` al generarlo. Los iniciales no lo
 // traen: se arma la primera vez que se descargan, con los datos de entidad con que se generaron, y
 // desde ahí queda fijo.
-function contenidoDe(archivo) {
+export function contenidoDe(archivo) {
   if (!(archivo.id in db.contenidosArchivo)) {
     db.contenidosArchivo[archivo.id] = contenidoArchivo({
       fechaCorte: archivo.fecha_corte,
@@ -57,12 +57,29 @@ function contenidoDe(archivo) {
 const WINDOWS_1252 = new Map(
   [...'€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ'].map((c, i) => [c, [0x80, 0x82, 0x83, 0x84, 0x85, 0x86, 0x87, 0x88, 0x89, 0x8a, 0x8b, 0x8c, 0x8e, 0x91, 0x92, 0x93, 0x94, 0x95, 0x96, 0x97, 0x98, 0x99, 0x9a, 0x9b, 0x9c, 0x9e, 0x9f][i]]),
 )
-function enWindows1252(texto) {
+export function enWindows1252(texto) {
   return Uint8Array.from(texto, (c) => {
     const codigo = c.codePointAt(0)
     if (WINDOWS_1252.has(c)) return WINDOWS_1252.get(c)
     return codigo <= 0xff && (codigo < 0x80 || codigo > 0x9f) ? codigo : 0x3f
   })
+}
+
+// RF34 (contrato 0.11): completa la huella y el tamaño de la copia de respaldo la primera vez que se piden
+// (los archivos iniciales arman su contenido al descargarlos). Devuelve el mismo archivo.
+// Si el contenido ya no se puede armar (una prueba dejó un campo que no cabe), la huella sale del nombre.
+export function conRespaldo(archivo) {
+  if (archivo?.respaldo && !archivo.respaldo.hash_sha256) {
+    let bytes
+    try {
+      bytes = enWindows1252(contenidoDe(archivo))
+    } catch {
+      bytes = enWindows1252(archivo.nombre)
+    }
+    archivo.respaldo.hash_sha256 = sha256Hex(bytes)
+    archivo.respaldo.tamano_bytes = bytes.length
+  }
+  return archivo
 }
 
 export const reporteHandlers = [
@@ -114,14 +131,14 @@ export const reporteHandlers = [
       longitud: LONGITUD_REGISTRO_2,
       incluidas,
     })
-    // RF34 (contrato 0.10): la copia de respaldo se guarda al generar, con la huella de los mismos bytes.
+    // RF34 (contrato 0.11): la copia de respaldo se guarda al generar, con la huella de los mismos bytes.
     const bytes = enWindows1252(db.contenidosArchivo[archivo.id])
+    archivo.n_retenidas = 0
     archivo.respaldo = {
       id: Math.max(0, ...db.archivos.map((a) => a.respaldo?.id ?? 0)) + 1,
       hash_sha256: sha256Hex(bytes),
       tamano_bytes: bytes.length,
       fecha_respaldo: archivo.fecha_generacion,
-      almacenamiento: 'ORACLE_BLOB',
     }
     db.archivos = [...db.archivos, archivo]
     persistir()
@@ -136,27 +153,9 @@ export const reporteHandlers = [
     if (filtro !== null && filtro.trim() !== '') {
       const corteId = aEntero(filtro)
       if (corteId === null || corteId < 1) return error(400, { corte_id: ['Indica el id numérico del corte.'] })
-      return HttpResponse.json(db.archivos.filter((a) => a.corte_id === corteId).sort(masReciente))
+      return HttpResponse.json(db.archivos.filter((a) => a.corte_id === corteId).map(conRespaldo).sort(masReciente))
     }
-    return HttpResponse.json([...db.archivos].sort(masReciente))
-  }),
-
-  // RF34: la copia de respaldo, byte a byte. Los archivos generados antes de la Iteración 3 no tienen.
-  http.get(url(ENDPOINTS.archivoRespaldo(':id')), async ({ params }) => {
-    await espera()
-    const { respuesta } = exigirSesion()
-    if (respuesta) return respuesta
-    const archivo = buscarArchivo(params.id)
-    if (!archivo) return error(404, SIN_ARCHIVO)
-    if (!archivo.respaldo) return error(404, { detail: 'Este archivo no tiene copia de respaldo.' })
-    return new HttpResponse(enWindows1252(contenidoDe(archivo)), {
-      status: 200,
-      headers: {
-        'Content-Type': 'application/octet-stream',
-        'Content-Disposition': `attachment; filename="${archivo.nombre}"`,
-        'X-Hash-SHA256': archivo.respaldo.hash_sha256,
-      },
-    })
+    return HttpResponse.json(db.archivos.map(conRespaldo).sort(masReciente))
   }),
 
   http.get(url(ENDPOINTS.archivoDescarga(':id')), async ({ params }) => {

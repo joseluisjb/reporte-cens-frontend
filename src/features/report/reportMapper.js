@@ -28,11 +28,12 @@ export function mapArchivo(raw) {
     fechaEnvio: fecha(raw.fecha_envio),
     estadoCorte: raw.estado_corte,
     tieneResultados: raw.tiene_resultados,
+    nRetenidas: raw.n_retenidas ?? 0, // contrato 0.11 (RF36 y revisión jurídica)
     respaldo: mapRespaldo(raw.respaldo),
   }
 }
 
-// RespaldoArchivo (contrato 0.10, RF34) → { id, hash, tamanoBytes, fecha } o null (archivos anteriores a la Iteración 3).
+// RespaldoArchivo (contrato 0.11, RF34) → { id, hash, tamanoBytes, fecha } o null si el archivo no tiene copia.
 function mapRespaldo(raw) {
   if (!raw) return null
   return { id: raw.id, hash: raw.hash_sha256, tamanoBytes: raw.tamano_bytes, fecha: raw.fecha_respaldo ? new Date(raw.fecha_respaldo) : null }

@@ -70,6 +70,10 @@ export const ENDPOINTS = {
   reportesComplementariosTipos: '/reportes-complementarios/tipos/', // RF33 · pantalla 17
   reportesComplementarios: '/reportes-complementarios/',
   reporteComplementarioDescarga: (id) => `/reportes-complementarios/${id}/descarga/`, // xlsx o pdf
+  avisosPrevios: '/avisos-previos/', // RF36, RF37 · pantalla 19 (GET con ?fecha_corte, POST enviar o registrar)
+  avisosPreviosMasivo: '/avisos-previos/masivo/',
+  revisionJuridica: '/revision-juridica/', // guía C-41 · pantalla 23
+  revisionJuridicaConcepto: (numero) => `/revision-juridica/${encodeURIComponent(numero)}/`, // PUT
   // Solo existe en los mocks (modo demostración). El backend real NO lo tendrá.
   demoSwitchProfile: '/demo/switch-profile/',
 }

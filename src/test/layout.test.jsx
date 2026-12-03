@@ -18,15 +18,15 @@ describe('menú lateral por rol', () => {
     expect(nav.queryByRole('link', { name: /obligaciones y estados|generar reporte/i })).not.toBeInTheDocument()
   })
 
-  test('el Analista ve sus 11 opciones agrupadas por sección y ninguna de administración', async () => {
+  test('el Analista ve sus 13 opciones agrupadas por sección y ninguna de administración', async () => {
     renderApp('/panel', ANALISTA)
     await screen.findByRole('heading', { name: /bienvenido, juan/i })
     const nav = within(menuPrincipal())
-    expect(nav.getAllByRole('link')).toHaveLength(11)
+    expect(nav.getAllByRole('link')).toHaveLength(13)
     const seccion = (nombre) => within(nav.getByRole('list', { name: nombre })).getAllByRole('link').map((a) => a.textContent)
     expect(seccion('Cartera')).toEqual(['Extracción de Cartera', 'Consulta de Obligación'])
     expect(seccion('Ciclo de vida')).toEqual(['Obligaciones y Estados', 'Actualización Mensual', 'Refinanciaciones'])
-    expect(seccion('Reporte a TransUnion')).toEqual(['Generar Reporte', 'Reclamos Habeas Data', 'Novedades Urgentes', 'Respaldos'])
+    expect(seccion('Reporte a TransUnion')).toEqual(['Generar Reporte', 'Aviso Previo al Deudor', 'Revisión Jurídica', 'Reclamos Habeas Data', 'Novedades Urgentes', 'Respaldos'])
     expect(seccion('Análisis')).toEqual(['Reportes Complementarios'])
     for (const nombre of [/gestión de usuarios/i, /auditoría/i, /parametrización/i, /datos de la entidad/i, /homologación de estados/i]) {
       expect(nav.queryByRole('link', { name: nombre })).not.toBeInTheDocument()

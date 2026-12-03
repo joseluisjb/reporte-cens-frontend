@@ -34,6 +34,8 @@ const TITULOS = {
   '/novedades': 'Novedades Urgentes',
   '/respaldos': 'Respaldos de los Reportes',
   '/consulta': 'Consulta de Obligación',
+  '/avisos-previos': 'Aviso Previo al Deudor',
+  '/revision-juridica': 'Revisión Jurídica',
   '/reportes-complementarios': 'Reportes Complementarios',
   '/usuarios': 'Usuarios del Sistema',
   '/auditoria': 'Registro de auditoría del sistema',

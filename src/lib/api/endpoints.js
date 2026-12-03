@@ -74,6 +74,7 @@ export const ENDPOINTS = {
   avisosPreviosMasivo: '/avisos-previos/masivo/',
   revisionJuridica: '/revision-juridica/', // guía C-41 · pantalla 23
   revisionJuridicaConcepto: (numero) => `/revision-juridica/${encodeURIComponent(numero)}/`, // PUT
+  dashboard: '/dashboard/', // RF38, RF39 · pantalla 20
   // Solo existe en los mocks (modo demostración). El backend real NO lo tendrá.
   demoSwitchProfile: '/demo/switch-profile/',
 }

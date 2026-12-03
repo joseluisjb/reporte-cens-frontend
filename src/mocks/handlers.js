@@ -19,6 +19,7 @@ import { reporteHandlers } from './rutas/reporte'
 import { respaldosHandlers } from './rutas/respaldos'
 import { consultaHandlers } from './rutas/consulta'
 import { avisosHandlers } from './rutas/avisos'
+import { dashboardHandlers } from './rutas/dashboard'
 import { reportesComplementariosHandlers } from './rutas/reportesComplementarios'
 import { saludHandlers } from './rutas/salud'
 import { usuariosHandlers } from './rutas/usuarios'
@@ -47,4 +48,5 @@ export const handlers = [
   ...consultaHandlers,
   ...reportesComplementariosHandlers,
   ...avisosHandlers,
+  ...dashboardHandlers,
 ]

@@ -51,7 +51,8 @@ describe('tarjeta "Usuarios activos"', () => {
 
   test('con un usuario inicial sin sesión en el servidor no expulsa al Administrador', async () => {
     renderApp('/panel', ADMIN) // el servidor simulado no tiene sesión: /users/ responde 401
-    expect(await screen.findByText('No disponible')).toBeInTheDocument()
+    // La tarjeta de usuarios y las del inicio de la Iteración 3 (conceptos y umbral del score) quedan «No disponible».
+    expect((await screen.findAllByText('No disponible')).length).toBeGreaterThan(0)
     expect(screen.getByRole('heading', { name: 'Bienvenido, Rosa' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Iniciar sesión' })).not.toBeInTheDocument()
   })

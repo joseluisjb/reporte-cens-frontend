@@ -75,6 +75,10 @@ export const ENDPOINTS = {
   revisionJuridica: '/revision-juridica/', // guía C-41 · pantalla 23
   revisionJuridicaConcepto: (numero) => `/revision-juridica/${encodeURIComponent(numero)}/`, // PUT
   dashboard: '/dashboard/', // RF38, RF39 · pantalla 20
+  score: '/score/', // RF40, RF41 · pantalla 21 (Analista)
+  parametrosScore: '/parametros/score/', // RF42 · pantalla 22 (GET los dos roles; PUT Administrador)
+  parametrosScoreSimular: '/parametros/score/simular/', // Administrador
+  parametrosScoreHistorial: '/parametros/score/historial/', // Administrador
   // Solo existe en los mocks (modo demostración). El backend real NO lo tendrá.
   demoSwitchProfile: '/demo/switch-profile/',
 }

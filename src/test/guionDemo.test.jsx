@@ -49,7 +49,7 @@ test('recorrido completo del guion: usuarios, parametrización, auditoría, prim
   await userEvent.type(screen.getByLabelText('Contraseña'), 'Admin12345')
   await userEvent.click(boton('Iniciar sesión'))
   expect(await screen.findByRole('heading', { name: 'Bienvenido, Rosa' })).toBeInTheDocument()
-  expect(within(menuPrincipal()).getAllByRole('link')).toHaveLength(7)
+  expect(within(menuPrincipal()).getAllByRole('link')).toHaveLength(8) // con «Parámetros del Score» (Iteración 3)
 
   // 2:00 crear usuario: la contraseña temporal se envía por correo (simulado)
   await userEvent.click(within(menuPrincipal()).getByRole('link', { name: /gestión de usuarios/i }))

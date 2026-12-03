@@ -20,7 +20,7 @@ import { refinanciacionesIniciales } from './datos/refinanciaciones'
 import { resultadosIniciales } from './datos/resultadosCargue'
 
 const SESSION_KEY = 'nexovolt-mock-session' // solo mocks: id de un usuario ficticio
-const DB_KEY = 'nexovolt-mock-db-v3' // solo mocks: usuarios ficticios y sus contraseñas de prueba (v2: roles como código; v3: cortes completos)
+const DB_KEY = 'nexovolt-mock-db-v4' // solo mocks: usuarios ficticios y sus contraseñas de prueba (v2: roles como código; v3: cortes completos; v4: score y notificación previa)
 
 // Contraseña temporal que el backend simulado "envía por correo" a cada usuario nuevo.
 export const CLAVE_TEMPORAL_MOCK = 'Temporal123'
@@ -87,6 +87,7 @@ const COLECCIONES = [
   'eliminaciones',
   'rectificaciones',
   'reclamos',
+  'verificacionesRespaldo',
 ]
 
 const inicial = () => ({
@@ -114,6 +115,8 @@ const inicial = () => ({
   eliminaciones: eliminacionesIniciales(),
   rectificaciones: rectificacionesIniciales(),
   reclamos: reclamosIniciales(),
+  // Iteración 3 (RF34): última verificación de cada respaldo, por id. El del 31/08 ya se verificó (mockup).
+  verificacionesRespaldo: { 1: { verificado_en: '2026-09-01T09:21:00-05:00', integro: true } },
 })
 
 // Lo guardado se mezcla sobre los valores iniciales POR COLECCIÓN: una pestaña guardada antes de que

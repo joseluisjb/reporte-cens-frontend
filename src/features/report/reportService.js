@@ -37,6 +37,9 @@ export async function downloadFile(archivo) {
   return nombre
 }
 
+// Descarga la copia de respaldo del archivo (RF34, contrato 0.11): los mismos bytes que se generaron.
+export { downloadBackup } from '../backups/backupsService'
+
 // Resultados del cargue de TransUnion de un archivo (RF54). 404 si todavía no tiene.
 export async function getUploadResults(archivoId) {
   const { data } = await api.get(ENDPOINTS.resultadosArchivo(archivoId))

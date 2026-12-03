@@ -8,6 +8,7 @@ import { db } from '../db'
 import { corteVigente } from './ciclos'
 import { espera, exigirSesion, SOLO_ANALISTA, url } from '../utilidades'
 import { aEntidad } from './entidad'
+import { conRespaldo } from './reporte'
 
 export function panelResumen() {
   const cartera = resumenCartera(db.obligaciones, corteVigente())
@@ -16,7 +17,7 @@ export function panelResumen() {
     fecha_ultimo_ciclo: cartera.fecha_ultimo_ciclo,
     total_obligaciones: cartera.total,
     distribucion: cartera.por_estado,
-    ultimo_archivo: ultimo,
+    ultimo_archivo: conRespaldo(ultimo),
     en_reclamo: db.obligaciones.filter((o) => !o.eliminada && o.en_reclamo).length,
     // Se cuentan de la colección de la pantalla 14 (al inicio, n1 y n2 del mockup v3).
     novedades_pendientes: db.novedades.filter((n) => n.estado === 'PENDIENTE').length,

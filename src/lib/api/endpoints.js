@@ -59,6 +59,12 @@ export const ENDPOINTS = {
   eliminacionReactivar: (id) => `/eliminaciones/${id}/reactivar/`,
   rectificaciones: '/rectificaciones/', // 0.9.2: acepta novedad_id
   rectificacionConfirmar: (id) => `/rectificaciones/${id}/confirmar/`,
+  // Iteración 3 · HU-E (contrato 0.11, mockups de la Iteración 3). PROPUESTO: el backend todavía no tiene estas
+  // rutas (docs/PENDIENTES_BACKEND.md §6); con VITE_USE_MOCKS=true responden los mocks. Solo Analista, salvo
+  // donde se indica.
+  respaldos: '/respaldos/', // RF34 · pantalla 18
+  respaldoVerificar: (id) => `/respaldos/${id}/verificar/`,
+  respaldoDescarga: (id) => `/respaldos/${id}/descarga/`, // application/octet-stream
   // Solo existe en los mocks (modo demostración). El backend real NO lo tendrá.
   demoSwitchProfile: '/demo/switch-profile/',
 }

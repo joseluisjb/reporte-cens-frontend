@@ -209,6 +209,8 @@ export const extraccionesHandlers = [
     const archivo = ultimoArchivoDelCorte(corte.id)
     if (!archivo) return error(409, { detail: 'Primero genera el archivo para TransUnion del corte.', code: 'sin_archivo' })
     if (!archivo.apto_envio) return error(409, { detail: 'El archivo no es apto para envío: faltan los datos de la entidad ante TransUnion.', code: 'archivo_no_apto' })
+    // Contrato 0.11 (RF34): sin copia de respaldo no se registra el envío.
+    if (!archivo.respaldo) return error(409, { detail: 'El archivo no tiene copia de respaldo: vuelve a generarlo.', code: 'sin_respaldo' })
     cambiarEstadoCorte(corte, 'ENVIADO')
     corte.fecha_envio = fechaEnvio
     Object.assign(archivo, { enviado: true, fecha_envio: fechaEnvio })

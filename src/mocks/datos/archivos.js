@@ -31,6 +31,10 @@ export const archivosIniciales = () => [
     fecha_envio: null,
     estado_corte: 'VALIDADO',
     tiene_resultados: false,
+    // Contrato 0.11 (RF34, RF36): la copia se guardó al generarlo; la huella y el tamaño se calculan la
+    // primera vez que se piden, con el mismo contenido que la descarga (mocks/rutas/reporte.js).
+    n_retenidas: 0,
+    respaldo: { id: 2, hash_sha256: null, tamano_bytes: null, fecha_respaldo: '2026-10-01T09:20:00-05:00' },
   },
   {
     id: 1,
@@ -51,5 +55,7 @@ export const archivosIniciales = () => [
     fecha_envio: '2026-09-02',
     estado_corte: 'ENVIADO_CON_INCONSISTENCIAS',
     tiene_resultados: true,
+    n_retenidas: 0,
+    respaldo: { id: 1, hash_sha256: null, tamano_bytes: null, fecha_respaldo: '2026-09-01T09:20:00-05:00' },
   },
 ]

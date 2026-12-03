@@ -24,6 +24,9 @@ export function conArchivoApto(corteId) {
     fecha_envio: null,
     estado_corte: corte.estado,
     tiene_resultados: false,
+    // Contrato 0.11 (RF34): sin copia de respaldo no se registra el envío. La huella se calcula al pedirla.
+    n_retenidas: 0,
+    respaldo: { id: 100 + corteId, hash_sha256: null, tamano_bytes: null, fecha_respaldo: new Date().toISOString() },
   }
   db.archivos.push(archivo)
   return archivo

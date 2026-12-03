@@ -11,20 +11,23 @@ describe('menú lateral por rol', () => {
     const nav = within(menuPrincipal())
     expect(nav.getAllByRole('link')).toHaveLength(7)
     const seccion = (nombre) => within(nav.getByRole('list', { name: nombre })).getAllByRole('link').map((a) => a.textContent)
-    expect(seccion('Extracción')).toEqual(['Extracción de Cartera', 'Parametrización de Conceptos'])
-    expect(seccion('Administración')).toEqual(['Gestión de Usuarios', 'Auditoría', 'Datos de la Entidad', 'Homologación de Estados'])
+    // Secciones de los mockups de la Iteración 3.
+    expect(seccion('Cartera')).toEqual(['Extracción de Cartera'])
+    expect(seccion('Configuración')).toEqual(['Parametrización de Conceptos', 'Datos de la Entidad', 'Homologación de Estados'])
+    expect(seccion('Administración')).toEqual(['Gestión de Usuarios', 'Auditoría'])
     expect(nav.queryByRole('link', { name: /obligaciones y estados|generar reporte/i })).not.toBeInTheDocument()
   })
 
-  test('el Analista ve sus 9 opciones agrupadas por sección y ninguna de administración', async () => {
+  test('el Analista ve sus 11 opciones agrupadas por sección y ninguna de administración', async () => {
     renderApp('/panel', ANALISTA)
     await screen.findByRole('heading', { name: /bienvenido, juan/i })
     const nav = within(menuPrincipal())
-    expect(nav.getAllByRole('link')).toHaveLength(9)
+    expect(nav.getAllByRole('link')).toHaveLength(11)
     const seccion = (nombre) => within(nav.getByRole('list', { name: nombre })).getAllByRole('link').map((a) => a.textContent)
-    expect(seccion('Extracción')).toEqual(['Extracción de Cartera'])
+    expect(seccion('Cartera')).toEqual(['Extracción de Cartera', 'Consulta de Obligación'])
     expect(seccion('Ciclo de vida')).toEqual(['Obligaciones y Estados', 'Actualización Mensual', 'Refinanciaciones'])
     expect(seccion('Reporte a TransUnion')).toEqual(['Generar Reporte', 'Reclamos Habeas Data', 'Novedades Urgentes', 'Respaldos'])
+    expect(seccion('Análisis')).toEqual(['Reportes Complementarios'])
     for (const nombre of [/gestión de usuarios/i, /auditoría/i, /parametrización/i, /datos de la entidad/i, /homologación de estados/i]) {
       expect(nav.queryByRole('link', { name: nombre })).not.toBeInTheDocument()
     }

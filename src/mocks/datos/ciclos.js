@@ -65,7 +65,7 @@ export const FECHA_CICLO_CON_FOTO = '2026-10-31'
 // ── Foto del ciclo del corte 2026-10-31 (applyCycle del mockup v3) ──
 
 // Financiaciones nuevas que entran en primer reporte (ids 13 a 15, como los ejemplos del contrato).
-const NUEVAS = [
+export const NUEVAS = [
   obligacion({
     id: 13, numero: '2265-2208', titular: 'Panadería La Espiga', concepto: 30, estado: '01', saldo: 612000, cuota: 51000,
     valor_inicial: 612000, ingreso: '2026-10-31', primer_reporte: true,

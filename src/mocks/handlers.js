@@ -17,6 +17,8 @@ import { panelHandlers } from './rutas/panel'
 import { refinanciacionesHandlers } from './rutas/refinanciaciones'
 import { reporteHandlers } from './rutas/reporte'
 import { respaldosHandlers } from './rutas/respaldos'
+import { consultaHandlers } from './rutas/consulta'
+import { reportesComplementariosHandlers } from './rutas/reportesComplementarios'
 import { saludHandlers } from './rutas/salud'
 import { usuariosHandlers } from './rutas/usuarios'
 
@@ -41,4 +43,6 @@ export const handlers = [
   ...reclamosHandlers,
   // Iteración 3 (contrato 0.11, propuestas)
   ...respaldosHandlers,
+  ...consultaHandlers,
+  ...reportesComplementariosHandlers,
 ]

@@ -51,11 +51,11 @@ describe.each(PERFILES)('menú del rol $rol', ({ rol, usuario, saludo }) => {
 describe('reparto de secciones entre roles', () => {
   const titulosDe = (rol) => SECCIONES.filter((s) => NAV_ITEMS.some((i) => i.section === s && puedeAbrir(i, rol)))
 
-  test('el Analista tiene Extracción, Ciclo de vida y Reporte a TransUnion, sin Administración', () => {
-    expect(titulosDe(ROLES.ANALISTA)).toEqual(['Extracción', 'Ciclo de vida', 'Reporte a TransUnion'])
+  test('el Analista tiene Cartera, Ciclo de vida, Reporte a TransUnion y Análisis, sin Configuración ni Administración', () => {
+    expect(titulosDe(ROLES.ANALISTA)).toEqual(['Cartera', 'Ciclo de vida', 'Reporte a TransUnion', 'Análisis'])
   })
 
-  test('el Administrador tiene Extracción y Administración, sin Ciclo de vida ni Reporte a TransUnion', () => {
-    expect(titulosDe(ROLES.ADMIN)).toEqual(['Extracción', 'Administración'])
+  test('el Administrador tiene Cartera, Configuración y Administración, sin Ciclo de vida, Reporte ni Análisis', () => {
+    expect(titulosDe(ROLES.ADMIN)).toEqual(['Cartera', 'Configuración', 'Administración'])
   })
 })

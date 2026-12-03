@@ -65,6 +65,11 @@ export const ENDPOINTS = {
   respaldos: '/respaldos/', // RF34 · pantalla 18
   respaldoVerificar: (id) => `/respaldos/${id}/verificar/`,
   respaldoDescarga: (id) => `/respaldos/${id}/descarga/`, // application/octet-stream
+  obligacionReportes: (id) => `/obligaciones/${id}/reportes/`, // RF32 · pantalla 16
+  obligacionCumplimiento: (id) => `/obligaciones/${id}/cumplimiento/`, // RF32, RF36, RF37
+  reportesComplementariosTipos: '/reportes-complementarios/tipos/', // RF33 · pantalla 17
+  reportesComplementarios: '/reportes-complementarios/',
+  reporteComplementarioDescarga: (id) => `/reportes-complementarios/${id}/descarga/`, // xlsx o pdf
   // Solo existe en los mocks (modo demostración). El backend real NO lo tendrá.
   demoSwitchProfile: '/demo/switch-profile/',
 }

@@ -33,6 +33,8 @@ const TITULOS = {
   '/reclamos': 'Reclamos Habeas Data',
   '/novedades': 'Novedades Urgentes',
   '/respaldos': 'Respaldos de los Reportes',
+  '/consulta': 'Consulta de Obligación',
+  '/reportes-complementarios': 'Reportes Complementarios',
   '/usuarios': 'Usuarios del Sistema',
   '/auditoria': 'Registro de auditoría del sistema',
   '/entidad': 'Datos de la Entidad ante TransUnion',

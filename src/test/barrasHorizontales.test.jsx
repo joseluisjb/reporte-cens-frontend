@@ -58,6 +58,18 @@ describe('BarrasHorizontales (RF38)', () => {
     expect(filas[3]).toHaveTextContent('07 · Castigada recuperada0')
   })
 
+  test('sin color propio usa el color base aunque la clave coincida con un estado (tramos de edad de mora)', () => {
+    const tramos = [{ clave: '01', etiqueta: '01 · Mora 30', valor: 4 }, { clave: '03', etiqueta: '03 · Mora 90', valor: 2 }]
+    render(<BarrasHorizontales label="Obligaciones por edad de mora" items={tramos} />)
+
+    const filas = within(screen.getByRole('list', { name: 'Obligaciones por edad de mora' })).getAllByRole('listitem')
+    for (const fila of filas) {
+      const barra = fila.querySelector('[aria-hidden="true"] > span')
+      expect(barra).toHaveClass('bg-bosque-d')
+      expect(barra.className).not.toMatch(/bg-estado-/)
+    }
+  })
+
   test('cumple accesibilidad axe', async () => {
     const { container } = render(<BarrasHorizontales label="Obligaciones por estado" items={ITEMS} />)
     await expectAccesible(container)

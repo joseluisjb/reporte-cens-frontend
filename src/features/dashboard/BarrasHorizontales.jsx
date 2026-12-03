@@ -2,15 +2,9 @@
 // su valor numérico y la tabla accesible «Ver los datos en tabla». Es una lista: el lector de pantalla lee
 // «etiqueta: valor» sin depender de la barra.
 //   items: [{ clave, etiqueta, valor, color? }] · formato: (valor) => texto
+// El color lo pasa quien la usa (p. ej. bg-estado-01 en la gráfica por estado): la clave no basta, porque los
+// tramos de edad de mora también se llaman 01, 02, 03 y no son estados.
 import { cx } from '../../components/ui/cx'
-
-const COLOR_POR_ESTADO = {
-  '01': 'bg-estado-01',
-  '02': 'bg-estado-02',
-  '03': 'bg-estado-03',
-  '06': 'bg-estado-06',
-  '07': 'bg-estado-07',
-}
 
 export default function BarrasHorizontales({ items = [], formato = String, label }) {
   if (!items.length) {
@@ -24,7 +18,7 @@ export default function BarrasHorizontales({ items = [], formato = String, label
       <ul aria-label={label} className="flex flex-col gap-2.5">
         {items.map((i) => {
           const textoValor = formato(i.valor)
-          const color = i.color ?? COLOR_POR_ESTADO[i.clave] ?? 'bg-bosque-d'
+          const color = i.color ?? 'bg-bosque-d'
           const porcentaje = i.valor > 0 ? Math.max(2, (i.valor / maximo) * 100) : 0
           return (
             <li

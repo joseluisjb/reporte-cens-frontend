@@ -1,8 +1,8 @@
 openapi: 3.0.3
 
 info:
-  title: NexoVolt — API REST (Iteraciones 1 y 2)
-  version: 0.9.7-borrador
+  title: NexoVolt — API REST (Iteraciones 1, 2 y 3)
+  version: 0.10.0-borrador
   description: |
     Contrato entre el frontend (React) y el backend (Django REST Framework) de NexoVolt.
     Cubre la **Iteración 1**: HU-A (extracción, consolidación y trazabilidad) y HU-D (seguridad,
@@ -63,6 +63,22 @@ info:
     o de TransUnion llega marcado con `confirmado: false` o `por_confirmar: true`: nunca se inventa.
     En la Iteración 2 se paginan `/obligaciones/` y `/eliminaciones/`; los demás listados nuevos son
     arreglos planos.
+
+    La **versión 0.10** (30/11/2026) agrega la **Iteración 3**: HU-E (consulta, analítica y
+    cumplimiento normativo: RF32–RF42 y RF56). Todo lo nuevo es **propuesta**: el backend todavía no
+    lo implementa y el frontend lo construye contra mocks con los ejemplos de este archivo. Se
+    conservan las **rutas** del catálogo de la ficha de la Iteración 3, pero con las convenciones del
+    contrato (decisión 29 del README): `GET /obligaciones/` se **amplía** en vez de crear otra consulta
+    (filtros `desde`, `hasta`, `numero_obligacion`, `identificacion`, `semaforo`, `score_min` y
+    `score_max`; paginación `limite`/`desplazamiento`, no `page_size`), y `ObligacionResumen` y
+    `ObligacionDetalle` suman `score_riesgo`, `semaforo` y `notificacion_previa` (campos nuevos,
+    ninguno obligatorio: no rompe a nadie). Rutas nuevas: `GET /obligaciones/exportar/` (RF33),
+    `GET /archivos/{id}/respaldo/` y `respaldo` en `Archivo` (RF34), `POST /obligaciones/{id}/notificar-previa/`
+    y su historial (RF36), `GET`/`PUT /parametros/caducidad/` (RF56), `GET /dashboard/` (RF38, RF39),
+    `POST /extracciones/{id}/calcular-score/`, `GET /obligaciones/{id}/score/` y `GET`/`PUT /parametros/score/`
+    (RF40–RF42). La caducidad del dato negativo (RF37) es un comando de gestión diario, sin endpoint
+    (como RF9). Los plazos legales (20 días, su unidad y los 4 años) y la fórmula del score vienen del
+    documento de la Iteración 3 y llegan con `por_confirmar: true`: nunca se inventan.
 
     ## Reglas generales
 
@@ -167,6 +183,18 @@ tags:
     description: RF57 · Santiago · propuesta (0.9) · lectura Analista y Administrador, escritura Administrador
   - name: Panel
     description: RF6, RF19, RF23, RF24, RF57 · José Luis · propuesta (0.9) · solo Analista de Cartera
+  - name: Consulta y exportación
+    description: RF32, RF33, RF39 · Clara y Dilan (API) · Johan y Angel (pantalla) · propuesta (0.10) · solo Analista de Cartera
+  - name: Respaldo del archivo
+    description: RF34 · Clara y Dilan · propuesta (0.10) · Analista y Administrador
+  - name: Notificación previa
+    description: RF36 · Clara (API) · Johan y Omar (pantalla) · propuesta (0.10) · solo Analista de Cartera
+  - name: Parámetros normativos
+    description: RF37, RF56 · Clara · propuesta (0.10) · lectura Analista y Administrador, escritura Administrador
+  - name: Dashboard
+    description: RF38, RF39, RF42 · Clara y Dilan (API) · Johan y Angel (pantalla) · propuesta (0.10) · solo Analista de Cartera
+  - name: Score de riesgo
+    description: RF40, RF41, RF42 · Clara y Santiago (API) · Johan y Omar (pantalla) · propuesta (0.10) · cálculo Analista, pesos escritura Administrador
 
 security:
   - sessionCookie: []
@@ -1096,6 +1124,11 @@ paths:
         **0.9.3:** `ACTUALIZACION_MENSUAL` es correctiva y se exige **siempre**: si el corte no tiene
         una actualización mensual ejecutada (`POST /ciclos/`), responde `409` con esa regla en
         `errores` (mockup v3, validaciones de la pantalla 12). No es un `409` aparte.
+
+        **0.10 (RF36):** `NOTIFICACION_PREVIA_PENDIENTE` es correctiva: si una obligación en mora entra a
+        su primer reporte sin notificación previa enviada o con el plazo de `GET /parametros/caducidad/`
+        sin cumplir, responde `409` con esa regla, su `obligacion_id` y su `numero_obligacion` (el
+        corte sigue en `BORRADOR`). Se resuelve con `POST /obligaciones/{id}/notificar-previa/`.
       operationId: extraccionesValidar
       x-roles: [Analista de Cartera, Administrador]
       parameters:
@@ -1577,6 +1610,13 @@ paths:
         **0.9.3:** `?abierta=true` deja solo las abiertas (no cerradas ni eliminadas, como `abiertas`
         en el resumen); lo usa el formulario de refinanciación (RF18). Un `limite` o `desplazamiento`
         inválido responde `{ detail }`, como la paginación de la extracción; los filtros, por campo.
+
+        **0.10 (RF32, RF42, propuesta):** es también la **consulta avanzada** de la pantalla de consulta
+        y el destino del drill-down del dashboard (RF39: `?estado_tu=03`). Suma los filtros `desde` y
+        `hasta` (mes del corte, `AAAA-MM`), `numero_obligacion`, `identificacion` (se busca sobre el
+        número completo en el servidor; la respuesta sigue enmascarada), `semaforo`, `score_min` y
+        `score_max`. Todos se combinan con Y. Cada fila trae `score_riesgo`, `semaforo` y
+        `notificacion_previa`. Con filtros, `total` cuenta solo lo que los cumple.
       operationId: obligacionesList
       x-roles: [Analista de Cartera]
       parameters:
@@ -1602,6 +1642,13 @@ paths:
           in: query
           description: "0.9.3. `true` = solo las abiertas: estado distinto de 02 y 07 y no eliminadas (RF18). `false` u omitido = sin este filtro."
           schema: { type: boolean, default: false }
+        - $ref: '#/components/parameters/FiltroDesde'
+        - $ref: '#/components/parameters/FiltroHasta'
+        - $ref: '#/components/parameters/FiltroNumeroObligacion'
+        - $ref: '#/components/parameters/FiltroIdentificacion'
+        - $ref: '#/components/parameters/FiltroSemaforo'
+        - $ref: '#/components/parameters/FiltroScoreMin'
+        - $ref: '#/components/parameters/FiltroScoreMax'
       responses:
         '200':
           description: Página de obligaciones.
@@ -1634,6 +1681,9 @@ paths:
                     en_reclamo: false
                     eliminada: false
                     requiere_revision: false
+                    score_riesgo: 72.79
+                    semaforo: ROJO
+                    notificacion_previa: { estado: NO_REQUERIDA, fecha_envio: null, vence_el: null, puede_reportar: true }
                   - obligacion_id: 10
                     numero_obligacion: 2263-9004
                     nombre_titular: Ferretería La Esquina
@@ -1650,6 +1700,9 @@ paths:
                     en_reclamo: false
                     eliminada: false
                     requiere_revision: false
+                    score_riesgo: 21.5
+                    semaforo: VERDE
+                    notificacion_previa: { estado: NO_REQUERIDA, fecha_envio: null, vence_el: null, puede_reportar: true }
         '400':
           description: Filtro inválido (por campo) o paginación inválida (`detail`, 0.9.3).
           content:
@@ -1662,6 +1715,9 @@ paths:
                 filtro:
                   summary: Filtro inválido
                   value: { estado_tu: ['Estado no válido. Usa un código de la Tabla 4b.'] }
+                rango_fechas:
+                  summary: "0.10. `desde` posterior a `hasta`, o fecha mal escrita"
+                  value: { desde: ['Escribe el mes como AAAA-MM, por ejemplo 2026-01.'], hasta: ['El mes final no puede ser anterior al inicial.'] }
                 no_enteros:
                   summary: "`limite` o `desplazamiento` no son enteros"
                   value: { detail: 'Los parámetros limite y desplazamiento deben ser enteros.' }
@@ -1818,6 +1874,12 @@ paths:
                     posibles_transiciones:
                       - { rf: RF13, texto: 'Se reporta una sola vez, en el corte en que cerró (30/09/2026), y después ya no', por_confirmar: false }
                     advertencias: []
+                    fecha_extincion: '2026-09-12'
+                    fecha_caducidad: '2030-09-12'
+                    dias_para_caducar: 1382
+                    score_riesgo: null
+                    semaforo: null
+                    notificacion_previa: { estado: NO_REQUERIDA, fecha_envio: null, vence_el: null, puede_reportar: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404':
@@ -2432,6 +2494,11 @@ paths:
         (RF51). El nombre es `SSR` + tipo de entidad + código de entidad + fecha de corte. Si la
         entidad lleva marcador (RF57), el archivo **se genera** pero sale con `apto_envio: false`.
         Generar otra vez el archivo de un corte crea una versión nueva. *Propuesta.*
+
+        **0.10 (RF34):** al generarlo, el sistema guarda **automáticamente** una copia de respaldo con su
+        huella SHA-256, el corte, la fecha y el usuario, y la respuesta trae `respaldo` (la copia se baja
+        con `GET /archivos/{id}/respaldo/`). Si el respaldo no se puede guardar, **no se genera el
+        archivo** y responde `500` con `detail` (no queda un archivo sin copia).
       operationId: extraccionesArchivo
       x-roles: [Analista de Cartera, Administrador]
       parameters:
@@ -2461,6 +2528,12 @@ paths:
                 fecha_envio: null
                 estado_corte: VALIDADO
                 tiene_resultados: false
+                respaldo:
+                  id: 2
+                  hash_sha256: 3f5a1c9e0b7d4a2e8c6f1d3b5a7e9c0d2f4b6a8c1e3d5f7a9b0c2e4f6a8b1d3c
+                  tamano_bytes: 10230
+                  fecha_respaldo: '2026-10-01T09:20:00-05:00'
+                  almacenamiento: ORACLE_BLOB
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404':
@@ -3148,7 +3221,13 @@ paths:
     get:
       tags: [Novedades]
       summary: Listar las obligaciones eliminadas en TransUnion (RF50)
-      description: Pagina con `limite` y `desplazamiento`. *Propuesta; pantalla de Angel.*
+      description: |
+        Pagina con `limite` y `desplazamiento`. *Propuesta; pantalla de Angel.*
+
+        **0.10 (RF37):** aquí salen también las eliminaciones que genera solas el comando diario
+        `python manage.py caducar_obligaciones` al llegar la `fecha_caducidad` de una Saldada o Cartera
+        Recuperada. Su `motivo` es el que defina la Tabla 28 para la caducidad (código por confirmar con
+        TransUnion) y la bitácora registra «Caducidad automática Ley 2157» con usuario `Sistema`.
       operationId: eliminacionesList
       x-roles: [Analista de Cartera]
       parameters:
@@ -3521,6 +3600,528 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
 
+  # ═════════════════════════ Iteración 3 · HU-E (consulta, analítica y cumplimiento normativo) ═════════════════════════
+  # Todo lo que sigue es *propuesta* (contrato 0.10): el backend todavía no lo implementa. Los ejemplos usan las
+  # 12 obligaciones ficticias del mockup v3 y correos `example.com`. `GET /obligaciones/` (RF32, RF42) y
+  # `GET /obligaciones/{id}/` se amplían arriba; `POST /extracciones/{id}/archivo/` (RF34) también.
+
+  # ───────────────────────── Exportación (RF33) ─────────────────────────
+  /obligaciones/exportar/:
+    get:
+      tags: [Consulta y exportación]
+      summary: Exportar el resultado de una consulta a Excel o CSV (RF33, RF39)
+      description: |
+        Descarga las obligaciones que cumplen los **mismos filtros** de `GET /obligaciones/` (sin
+        paginar), en `.xlsx` o `.csv`. Con `corte_id` exporta el histórico de ese corte (las filas
+        tal como se reportaron en él); sin `corte_id`, el estado actual según el último ciclo mensual.
+        Es lo que usa el drill-down del dashboard (RF39): el subconjunto visible en pantalla se exporta
+        con los mismos parámetros.
+
+        Columnas, en este orden: `N° Obligación`, `Titular`, `NIT/CC` (enmascarado, últimos 4
+        dígitos, como en la API), `Estado TU`, `Edad mora`, `Saldo`, `Valor mora`, `Score` y
+        `Semáforo`. Los pesos van como número, sin símbolo. La respuesta es el archivo, no JSON; el
+        nombre sale en `Content-Disposition` (`obligaciones_AAAAMMDD.xlsx`). Queda en la auditoría
+        con `tipo_accion: exportacion` y sin datos personales completos. *Propuesta.*
+
+        La ruta fija `/obligaciones/exportar/` debe registrarse **antes** de `/obligaciones/{id}/`.
+        El límite de filas por exportación está **por confirmar** (se propone 50.000).
+      operationId: obligacionesExportar
+      x-roles: [Analista de Cartera]
+      parameters:
+        - name: formato
+          in: query
+          required: true
+          schema: { type: string, enum: [xlsx, csv] }
+        - name: corte_id
+          in: query
+          description: Exporta el histórico de este corte (el mismo id de `/extracciones/{id}/`).
+          schema: { type: integer }
+        - name: estado_tu
+          in: query
+          schema: { $ref: '#/components/schemas/EstadoObligacion' }
+        - $ref: '#/components/parameters/FiltroDesde'
+        - $ref: '#/components/parameters/FiltroHasta'
+        - $ref: '#/components/parameters/FiltroNumeroObligacion'
+        - $ref: '#/components/parameters/FiltroIdentificacion'
+        - $ref: '#/components/parameters/FiltroSemaforo'
+        - $ref: '#/components/parameters/FiltroScoreMin'
+        - $ref: '#/components/parameters/FiltroScoreMax'
+        - name: q
+          in: query
+          description: Igual que en `GET /obligaciones/`.
+          schema: { type: string, maxLength: 60 }
+      responses:
+        '200':
+          description: El archivo exportado.
+          headers:
+            Content-Disposition:
+              schema: { type: string, example: 'attachment; filename="obligaciones_20261130.xlsx"' }
+            X-Total-Filas:
+              schema: { type: integer, minimum: 0 }
+              description: Cuántas filas trae el archivo (sin contar el encabezado).
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
+            text/csv:
+              schema: { type: string, format: binary }
+        '400':
+          description: "`formato` ausente o no válido, o un filtro inválido (por campo)."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorCampos' }
+              example: { formato: ['Elige xlsx o csv.'] }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: El `corte_id` no existe.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorDetail' }
+              example: { detail: 'Corte no encontrado.' }
+        '413':
+          description: "La consulta trae más filas que el límite de una exportación (por confirmar). Se acota con filtros."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorDetail' }
+              example: { detail: 'La consulta tiene más de 50000 filas. Agrega filtros para exportarla.', code: exportacion_demasiado_grande }
+
+  # ───────────────────────── Respaldo del archivo (RF34) ─────────────────────────
+  /archivos/{id}/respaldo/:
+    get:
+      tags: [Respaldo del archivo]
+      summary: Descargar la copia de respaldo de un archivo generado (RF34)
+      description: |
+        Cada vez que se genera el archivo plano (`POST /extracciones/{id}/archivo/`, RF20) el sistema
+        guarda automáticamente una copia con su huella SHA-256 (`Archivo.respaldo`). Este endpoint
+        devuelve **esa copia**, no el archivo regenerado: sirve para comprobar qué se envió. La huella
+        también sale en el encabezado `X-Hash-SHA256`. Queda en la auditoría como `consulta`. El
+        almacenamiento (Oracle BLOB o S3) está **por confirmar**; no cambia esta ruta. *Propuesta.*
+      operationId: archivosRespaldo
+      x-roles: [Analista de Cartera, Administrador]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: La copia de respaldo, byte a byte.
+          headers:
+            Content-Disposition:
+              schema: { type: string, example: 'attachment; filename="SSRXXXXXX20260930"' }
+            X-Hash-SHA256:
+              schema: { type: string, pattern: '^[0-9a-f]{64}$' }
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: El archivo no existe o no tiene respaldo (se generó antes de la Iteración 3).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorDetail' }
+              example: { detail: 'Este archivo no tiene copia de respaldo.' }
+
+  # ───────────────────────── Notificación previa (RF36) ─────────────────────────
+  /obligaciones/{id}/notificar-previa/:
+    post:
+      tags: [Notificación previa]
+      summary: Enviar la notificación previa al deudor (RF36)
+      description: |
+        Antes de reportar por primera vez una obligación en mora a TransUnion, avisa al titular a su
+        correo (Google Apps Script, el mismo servicio de `POST /users/`, con su cuota diaria). Guarda
+        fecha, canal y quién la envió en `NV_NOTIFICACION_PREVIA`. Sin cuerpo. *Propuesta.* El ejemplo usa
+        la obligación ficticia `2268-1150` (en mora y en primer reporte): ninguna de las 12 del mockup v3
+        está en esa situación; los mockups de la HU-E la agregan.
+
+        **Bloqueo del reporte.** Desde el envío corre el plazo de `GET /parametros/caducidad/`
+        (`plazo_notificacion_previa`, por defecto **20 días hábiles**, por confirmar con jurídica de
+        CENS). Mientras no se cumpla, la obligación **no puede entrar a un primer reporte**: `validar`
+        responde `409` con la regla `NOTIFICACION_PREVIA_PENDIENTE` y su `numero_obligacion`.
+        Solo aplica a obligaciones en mora con `primer_reporte: true`; en las demás, `409` con
+        `code: notificacion_no_requerida`. Una notificación vigente (`ENVIADA` con plazo corriendo)
+        no se repite: `409` con `code: notificacion_vigente`.
+      operationId: obligacionesNotificarPrevia
+      x-roles: [Analista de Cartera]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '201':
+          description: Notificación enviada y registrada.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificacionPrevia' }
+              example:
+                id: 4
+                obligacion_id: 14
+                numero_obligacion: 2268-1150
+                estado: ENVIADA
+                canal: CORREO
+                correo_destino: 'r*****@example.com'
+                fecha_envio: '2026-11-30T10:15:00-05:00'
+                enviada_por: Rosa Martínez
+                plazo: 20
+                unidad_plazo: DIAS_HABILES
+                vence_el: '2026-12-29'
+                plazo_cumplido: false
+                por_confirmar: true
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: La obligación no existe.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorDetail' }
+              example: { detail: 'Obligación no encontrada.' }
+        '409':
+          description: Ya hay una notificación vigente, o la obligación no la requiere.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorDetail' }
+              examples:
+                vigente:
+                  summary: Ya se envió y el plazo sigue corriendo
+                  value: { detail: 'Ya se envió la notificación el 30/11/2026; el plazo vence el 29/12/2026.', code: notificacion_vigente }
+                no_requerida:
+                  summary: La obligación no está en mora o ya se reportó
+                  value: { detail: 'Esta obligación no requiere notificación previa.', code: notificacion_no_requerida }
+        '422':
+          description: El titular no tiene un correo registrado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorDetail' }
+              example: { detail: 'El titular no tiene correo registrado; no se puede notificar.', code: sin_correo }
+        '502':
+          description: Falló el servicio de correo (Apps Script) o se agotó la cuota diaria. No se guarda nada.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorDetail' }
+              example: { detail: 'No se pudo enviar el correo. Intenta de nuevo más tarde.', code: servicio_correo }
+
+  /obligaciones/{id}/notificaciones-previas/:
+    get:
+      tags: [Notificación previa]
+      summary: Historial de notificaciones previas de una obligación (RF36)
+      description: |
+        Todas las notificaciones enviadas a la obligación, la más reciente primero. Arreglo plano.
+        El estado resumido (`NO_REQUERIDA`, `PENDIENTE` o `ENVIADA`) ya viene en
+        `notificacion_previa` de la obligación. *Propuesta.*
+      operationId: obligacionesNotificacionesPrevias
+      x-roles: [Analista de Cartera]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Notificaciones enviadas; `[]` si no hay ninguna.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/NotificacionPrevia' }
+              example:
+                - id: 4
+                  obligacion_id: 14
+                  numero_obligacion: 2268-1150
+                  estado: ENVIADA
+                  canal: CORREO
+                  correo_destino: 'r*****@example.com'
+                  fecha_envio: '2026-11-30T10:15:00-05:00'
+                  enviada_por: Rosa Martínez
+                  plazo: 20
+                  unidad_plazo: DIAS_HABILES
+                  vence_el: '2026-12-29'
+                  plazo_cumplido: false
+                  por_confirmar: true
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: La obligación no existe.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorDetail' }
+              example: { detail: 'Obligación no encontrada.' }
+
+  # ───────────────────────── Parámetros de caducidad (RF56) ─────────────────────────
+  /parametros/caducidad/:
+    get:
+      tags: [Parámetros normativos]
+      summary: Plazos de notificación previa y de caducidad del dato negativo (RF36, RF37, RF56)
+      description: |
+        Lectura para los dos roles (el Analista ve el plazo en la pantalla de notificación). Los
+        valores iniciales son los del documento de la Iteración 3: **20 días hábiles** de notificación
+        previa (Ley 1266 y Ley 2157) y **4 años** de caducidad del dato negativo (Ley 2157, RF37), y
+        llegan con `por_confirmar: true` hasta que la jurídica de CENS los confirme (incluida la
+        unidad del plazo: hábiles o calendario). *Propuesta.*
+      operationId: parametrosCaducidadRead
+      x-roles: [Analista de Cartera, Administrador]
+      responses:
+        '200':
+          description: Parámetros vigentes.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ParametrosCaducidad' }
+              example:
+                plazo_notificacion_previa: 20
+                unidad_plazo: DIAS_HABILES
+                caducidad_dato_negativo_anios: 4
+                por_confirmar: true
+                actualizado_por: null
+                fecha_actualizacion: null
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    put:
+      tags: [Parámetros normativos]
+      summary: Guardar los plazos normativos (RF56)
+      description: |
+        Solo el Administrador. Reemplaza los tres valores. Un cambio **no recalcula** las
+        notificaciones ya enviadas (conservan su `plazo` y `vence_el`); sí cambia la fecha de caducidad
+        calculada desde el siguiente cálculo diario (RF37). Al guardar, `por_confirmar` pasa a `false`.
+        Queda en la bitácora con los valores anterior y nuevo. *Propuesta.*
+      operationId: parametrosCaducidadUpdate
+      x-roles: [Administrador]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ParametrosCaducidadUpdate' }
+            example: { plazo_notificacion_previa: 20, unidad_plazo: DIAS_CALENDARIO, caducidad_dato_negativo_anios: 4 }
+      responses:
+        '200':
+          description: Parámetros guardados.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ParametrosCaducidad' }
+              example:
+                plazo_notificacion_previa: 20
+                unidad_plazo: DIAS_CALENDARIO
+                caducidad_dato_negativo_anios: 4
+                por_confirmar: false
+                actualizado_por: Rosa Martínez
+                fecha_actualizacion: '2026-11-30T11:00:00-05:00'
+        '400':
+          description: Algún valor está fuera de rango (por campo).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorCampos' }
+              example: { plazo_notificacion_previa: ['Ingresa un plazo entre 1 y 90.'], caducidad_dato_negativo_anios: ['Ingresa un número de años entre 1 y 10.'] }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  # ───────────────────────── Dashboard (RF38, RF39) ─────────────────────────
+  /dashboard/:
+    get:
+      tags: [Dashboard]
+      summary: Indicadores del dashboard ejecutivo de cartera (RF38, RF39, RF42)
+      description: |
+        Todo lo que dibuja el dashboard en una sola respuesta: total de obligaciones, distribución por
+        estado, evolución mensual de la mora (últimos 6 meses, del más antiguo al más reciente, con los
+        meses sin mora en `0`), notificaciones previas pendientes y distribución del score.
+
+        Es distinto de `GET /panel/resumen/` (tarjetas operativas de la pantalla 4: último archivo,
+        reclamos, novedades) y de `GET /obligaciones/resumen/` (conteos de la pantalla 9); no los
+        reemplaza. **Drill-down (RF39):** cada `por_estado` y cada `scores_distribucion` trae el
+        `filtro` equivalente para `GET /obligaciones/` y `GET /obligaciones/exportar/`, así que la
+        pantalla navega a `/obligaciones?estado_tu=03` sin otra petición. *Propuesta.*
+
+        `notificaciones_pendientes`: obligaciones abiertas en mora, sin primer reporte y sin
+        notificación previa vigente (RF36). `score_promedio` y `scores_distribucion` cuentan solo las
+        obligaciones con score calculado (RF40); sin ninguno, `null` y `[]`.
+      operationId: dashboardRead
+      x-roles: [Analista de Cartera]
+      responses:
+        '200':
+          description: Indicadores vigentes.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DashboardResumen' }
+              example:
+                fecha_ultimo_ciclo: '2026-09-30'
+                total_obligaciones: 12
+                abiertas: 9
+                por_estado:
+                  - { estado_tu: '01', cantidad: 7, valor_saldo: 18240000, filtro: { estado_tu: '01' } }
+                  - { estado_tu: '03', cantidad: 1, valor_saldo: 5420000, filtro: { estado_tu: '03' } }
+                  - { estado_tu: '06', cantidad: 1, valor_saldo: 2150000, filtro: { estado_tu: '06' } }
+                  - { estado_tu: '02', cantidad: 2, valor_saldo: 0, filtro: { estado_tu: '02' } }
+                  - { estado_tu: '07', cantidad: 1, valor_saldo: 0, filtro: { estado_tu: '07' } }
+                mora_mensual:
+                  - { mes: '2026-04', cantidad_en_mora: 1, valor_mora: 420000 }
+                  - { mes: '2026-05', cantidad_en_mora: 2, valor_mora: 910000 }
+                  - { mes: '2026-06', cantidad_en_mora: 2, valor_mora: 1180000 }
+                  - { mes: '2026-07', cantidad_en_mora: 3, valor_mora: 2040000 }
+                  - { mes: '2026-08', cantidad_en_mora: 4, valor_mora: 2960000 }
+                  - { mes: '2026-09', cantidad_en_mora: 5, valor_mora: 3420000 }
+                notificaciones_pendientes: 2
+                score_promedio: 38.5
+                scores_distribucion:
+                  - { semaforo: VERDE, rango: '0-33', cantidad: 5, filtro: { semaforo: VERDE } }
+                  - { semaforo: AMARILLO, rango: '34-66', cantidad: 2, filtro: { semaforo: AMARILLO } }
+                  - { semaforo: ROJO, rango: '67-100', cantidad: 2, filtro: { semaforo: ROJO } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  # ───────────────────────── Score de riesgo (RF40, RF41, RF42) ─────────────────────────
+  /extracciones/{id}/calcular-score/:
+    post:
+      tags: [Score de riesgo]
+      summary: Calcular el score de riesgo de las obligaciones de un corte (RF40)
+      description: |
+        Calcula (o recalcula) el score de 0 a 100 de cada obligación **abierta** del corte con los
+        pesos de `GET /parametros/score/` y lo guarda en `NV_SCORE_RIESGO`. Sin cuerpo. Es síncrono y
+        se puede repetir: reemplaza el score anterior de ese corte. Las cerradas y las eliminadas no
+        tienen score (`score_riesgo: null`). El corte debe tener ciclo mensual ejecutado (RF9). Queda en
+        la auditoría como `calculo`. *Propuesta.*
+
+        Fórmula propuesta (el documento de la Iteración 3; por confirmar con CENS, RF40): la suma
+        de tres parciales de 0 a 100 multiplicados por su peso: **edad de mora** (código de la
+        Tabla 9 ÷ 14 × 100), **historial** (veces en mora ÷ 5, máximo 1, × 100) y **saldo relativo**
+        (saldo ÷ valor inicial × 100). Mayor score = mayor riesgo de incobro.
+      operationId: extraccionesCalcularScore
+      x-roles: [Analista de Cartera]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Score calculado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ResultadoCalculoScore' }
+              example:
+                corte_id: 2
+                fecha_corte: '2026-09-30'
+                calculadas: 9
+                sin_score: 3
+                score_promedio: 38.5
+                fecha_calculo: '2026-12-01T09:00:00-05:00'
+                pesos: { peso_edad_mora: 40, peso_historial: 30, peso_saldo_relativo: 30 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: El corte no existe.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorDetail' }
+              example: { detail: 'Corte no encontrado.' }
+        '409':
+          description: El corte está `ANULADO` o todavía no tiene ciclo mensual.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorDetail' }
+              example: { detail: 'Ejecuta primero la actualización mensual de este corte.', code: corte_sin_ciclo }
+
+  /obligaciones/{id}/score/:
+    get:
+      tags: [Score de riesgo]
+      summary: Desglose del score de una obligación (RF40, RF42)
+      description: |
+        El score, su semáforo y cómo se compone: valor de entrada, parcial (0 a 100), peso y aporte de
+        cada variable. Es lo que muestra la tarjeta de la obligación al abrir el semáforo. La suma de
+        los `aporte` es `score`. `200` con `score: null` y `desglose: []` si la obligación no tiene
+        score (cerrada, eliminada o sin calcular). *Propuesta.*
+      operationId: obligacionesScore
+      x-roles: [Analista de Cartera]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Score de la obligación.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ScoreRiesgo' }
+              example:
+                obligacion_id: 7
+                numero_obligacion: 2250-0987
+                score: 72.79
+                semaforo: ROJO
+                corte_id: 2
+                fecha_calculo: '2026-12-01T09:00:00-05:00'
+                desglose:
+                  - { variable: EDAD_MORA, valor_entrada: 5, parcial: 35.71, peso: 40, aporte: 14.29 }
+                  - { variable: HISTORIAL_MORA, valor_entrada: 6, parcial: 100, peso: 30, aporte: 30 }
+                  - { variable: SALDO_RELATIVO, valor_entrada: 0.95, parcial: 95, peso: 30, aporte: 28.5 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: La obligación no existe.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorDetail' }
+              example: { detail: 'Obligación no encontrada.' }
+
+  /parametros/score/:
+    get:
+      tags: [Score de riesgo]
+      summary: Pesos del modelo de score (RF41)
+      description: Lectura para los dos roles. Valores iniciales 40 / 30 / 30 (por confirmar con CENS). *Propuesta.*
+      operationId: parametrosScoreRead
+      x-roles: [Analista de Cartera, Administrador]
+      responses:
+        '200':
+          description: Pesos vigentes.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ParametrosScore' }
+              example:
+                peso_edad_mora: 40
+                peso_historial: 30
+                peso_saldo_relativo: 30
+                por_confirmar: true
+                actualizado_por: null
+                fecha_actualizacion: null
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    put:
+      tags: [Score de riesgo]
+      summary: Guardar los pesos del score y recalcular (RF41)
+      description: |
+        Solo el Administrador. Los tres pesos son enteros de 0 a 100 y **deben sumar 100**. Al guardar,
+        el servicio **recalcula el score del último corte** (el mismo cálculo de
+        `POST /extracciones/{id}/calcular-score/`) y devuelve su resultado en `recalculo`; es síncrono.
+        Si no hay ningún corte con ciclo mensual, `recalculo` es `null`. Queda en la bitácora con los
+        pesos anteriores y nuevos. *Propuesta.*
+      operationId: parametrosScoreUpdate
+      x-roles: [Administrador]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ParametrosScoreUpdate' }
+            example: { peso_edad_mora: 50, peso_historial: 30, peso_saldo_relativo: 20 }
+      responses:
+        '200':
+          description: Pesos guardados y score recalculado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ParametrosScoreGuardados' }
+              example:
+                parametros:
+                  peso_edad_mora: 50
+                  peso_historial: 30
+                  peso_saldo_relativo: 20
+                  por_confirmar: false
+                  actualizado_por: Rosa Martínez
+                  fecha_actualizacion: '2026-12-01T10:00:00-05:00'
+                recalculo:
+                  corte_id: 2
+                  fecha_corte: '2026-09-30'
+                  calculadas: 9
+                  sin_score: 3
+                  score_promedio: 41.2
+                  fecha_calculo: '2026-12-01T10:00:00-05:00'
+                  pesos: { peso_edad_mora: 50, peso_historial: 30, peso_saldo_relativo: 20 }
+        '400':
+          description: Algún peso está fuera de rango o los tres no suman 100 (por campo).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorCampos' }
+              examples:
+                suma:
+                  summary: No suman 100
+                  value: { pesos: ['Los tres pesos deben sumar 100; ahora suman 90.'] }
+                rango:
+                  summary: Un peso fuera de rango
+                  value: { peso_historial: ['Ingresa un peso entre 0 y 100.'] }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
 components:
   securitySchemes:
     sessionCookie:
@@ -3570,6 +4171,41 @@ components:
       required: true
       description: Id del corte (el mismo de `/extracciones/{id}/`).
       schema: { type: integer }
+    FiltroDesde:
+      name: desde
+      in: query
+      description: "0.10 (RF32). Mes de corte inicial, `AAAA-MM` (incluido)."
+      schema: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$', example: '2026-01' }
+    FiltroHasta:
+      name: hasta
+      in: query
+      description: "0.10 (RF32). Mes de corte final, `AAAA-MM` (incluido). No puede ser anterior a `desde`."
+      schema: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$', example: '2026-11' }
+    FiltroNumeroObligacion:
+      name: numero_obligacion
+      in: query
+      description: "0.10 (RF32). Contiene este texto (sin distinguir mayúsculas). `q` busca además por nombre del titular."
+      schema: { type: string, maxLength: 20 }
+    FiltroIdentificacion:
+      name: identificacion
+      in: query
+      description: "0.10 (RF32). NIT o cédula del titular, completa o parte (contiene). Se compara en el servidor con el número real; la respuesta sigue enmascarada."
+      schema: { type: string, maxLength: 20, pattern: '^[0-9A-Za-z-]+$' }
+    FiltroSemaforo:
+      name: semaforo
+      in: query
+      description: "0.10 (RF42). Solo las obligaciones con este semáforo (implica que tienen score)."
+      schema: { $ref: '#/components/schemas/SemaforoRiesgo' }
+    FiltroScoreMin:
+      name: score_min
+      in: query
+      description: "0.10 (RF42). Score mínimo, de 0 a 100 (incluido)."
+      schema: { type: number, minimum: 0, maximum: 100 }
+    FiltroScoreMax:
+      name: score_max
+      in: query
+      description: "0.10 (RF42). Score máximo, de 0 a 100 (incluido)."
+      schema: { type: number, minimum: 0, maximum: 100 }
 
   responses:
     ValidationError:
@@ -4290,6 +4926,9 @@ components:
         en_reclamo: { type: boolean, description: Tiene un reclamo de Habeas Data abierto (RF23). Se sigue reportando. }
         eliminada: { type: boolean, description: Eliminada en TransUnion; no se vuelve a reportar (RF50). }
         requiere_revision: { type: boolean, description: "Marcada para revisión del Analista (RF11, RF14, RF45, RF47); el motivo está en el detalle." }
+        score_riesgo: { type: number, nullable: true, minimum: 0, maximum: 100, example: 72.79, description: "0.10 (RF40). Score de riesgo de 0 a 100, mayor = más riesgo. `null` si no tiene (cerrada, eliminada o sin calcular). Opcional: no viene en las respuestas anteriores a la 0.10." }
+        semaforo: { $ref: '#/components/schemas/SemaforoRiesgoONulo', description: "0.10 (RF42). `null` cuando `score_riesgo` es `null`." }
+        notificacion_previa: { $ref: '#/components/schemas/NotificacionPreviaResumen' }
     Cierre:
       type: object
       nullable: true
@@ -4378,6 +5017,9 @@ components:
               type: array
               description: Alertas informativas de la obligación (por ejemplo, saldo mayor al valor inicial, RF52).
               items: { $ref: '#/components/schemas/ReglaMensaje' }
+            fecha_extincion: { type: string, format: date, nullable: true, example: '2026-09-12', description: "0.10 (RF37). Fecha en que se extinguió la obligación (Saldada `02` o Cartera Recuperada `07`). `null` si sigue abierta." }
+            fecha_caducidad: { type: string, format: date, nullable: true, example: '2030-09-12', description: "0.10 (RF37). `fecha_extincion` + los años de `GET /parametros/caducidad/` (Ley 2157; por confirmar). Cuando se alcanza, el comando diario `caducar_obligaciones` genera la eliminación (RF50). `null` si sigue abierta." }
+            dias_para_caducar: { type: integer, nullable: true, example: 1381, description: "0.10 (RF37). Días que faltan hasta `fecha_caducidad`; `0` si ya se alcanzó. `null` si no hay fecha de caducidad." }
     ResumenObligaciones:
       type: object
       required: [fecha_ultimo_ciclo, total, abiertas, por_estado, eliminadas, por_cuotas_mora, financiaciones_nuevas]
@@ -4619,6 +5261,7 @@ components:
         fecha_envio: { type: string, format: date, nullable: true }
         estado_corte: { $ref: '#/components/schemas/EstadoCorte' }
         tiene_resultados: { type: boolean, description: Si ya se cargaron los archivos de respuesta de TransUnion (RF54). }
+        respaldo: { $ref: '#/components/schemas/RespaldoArchivo' }
     TipoArchivoResultado:
       type: string
       description: Archivos de respuesta del reporte mensual (Manual, p. 43). Desde la 0.9.4 no incluye los de reclamos (Reclamos Batch, p. 57).
@@ -4836,3 +5479,200 @@ components:
         novedades_pendientes: { type: integer, minimum: 0 }
         con_dos_o_mas_cuotas: { type: integer, minimum: 0, description: Obligaciones abiertas con 2 o más cuotas en mora (RF19). }
         entidad_con_marcador: { type: boolean }
+
+    # ═════ Iteración 3 · HU-E (propuesta, contrato 0.10) ═════
+    SemaforoRiesgo:
+      type: string
+      enum: [VERDE, AMARILLO, ROJO]
+      description: "Semáforo del score de riesgo (RF42): `VERDE` 0–33 (riesgo bajo), `AMARILLO` 34–66 (medio), `ROJO` 67–100 (alto). Los límites son del documento de la Iteración 3."
+    SemaforoRiesgoONulo:
+      type: string
+      nullable: true
+      enum: [VERDE, AMARILLO, ROJO, null]
+      description: Igual que `SemaforoRiesgo`, o `null` cuando la obligación no tiene score.
+    EstadoNotificacionPrevia:
+      type: string
+      enum: [NO_REQUERIDA, PENDIENTE, ENVIADA]
+      description: |
+        `NO_REQUERIDA`: la obligación no está en mora o ya se reportó antes (no hay primer reporte
+        negativo que avisar). `PENDIENTE`: está en mora, sin primer reporte y todavía no se avisó al
+        titular. `ENVIADA`: se avisó; el reporte queda bloqueado hasta `vence_el`.
+    UnidadPlazo:
+      type: string
+      enum: [DIAS_HABILES, DIAS_CALENDARIO]
+      description: Unidad del plazo de notificación previa. Por confirmar con la jurídica de CENS (RF56).
+    NotificacionPreviaResumen:
+      type: object
+      required: [estado, fecha_envio, vence_el, puede_reportar]
+      description: Estado de la notificación previa dentro de `ObligacionResumen` (el badge de la tarjeta, RF36).
+      properties:
+        estado: { $ref: '#/components/schemas/EstadoNotificacionPrevia' }
+        fecha_envio: { type: string, format: date-time, nullable: true, description: Último envío; `null` si no hay. }
+        vence_el: { type: string, format: date, nullable: true, example: '2026-12-29', description: "Día en que se cumple el plazo; desde ese día puede reportarse. `null` si no hay envío." }
+        puede_reportar: { type: boolean, description: "`false` mientras falte notificar o el plazo siga corriendo en una obligación que lo requiere. `true` en `NO_REQUERIDA` y con el plazo cumplido." }
+    NotificacionPrevia:
+      type: object
+      required: [id, obligacion_id, numero_obligacion, estado, canal, correo_destino, fecha_envio, enviada_por, plazo, unidad_plazo, vence_el, plazo_cumplido, por_confirmar]
+      description: Una notificación previa enviada (`NV_NOTIFICACION_PREVIA`, RF36).
+      properties:
+        id: { type: integer }
+        obligacion_id: { type: integer }
+        numero_obligacion: { $ref: '#/components/schemas/NumeroObligacion' }
+        estado: { $ref: '#/components/schemas/EstadoNotificacionPrevia' }
+        canal: { type: string, enum: [CORREO], description: Canal de envío; hoy solo correo (Google Apps Script). }
+        correo_destino: { type: string, example: 'r*****@example.com', description: Correo del titular **enmascarado** (primera letra y dominio). }
+        fecha_envio: { type: string, format: date-time }
+        enviada_por: { type: string, nullable: true, description: "Nombre de quien la envió; `null` si la envió el sistema." }
+        plazo: { type: integer, minimum: 1, example: 20, description: Plazo vigente al enviar (se conserva aunque el parámetro cambie después). }
+        unidad_plazo: { $ref: '#/components/schemas/UnidadPlazo' }
+        vence_el: { type: string, format: date, example: '2026-12-29' }
+        plazo_cumplido: { type: boolean, description: "`true` si `vence_el` ya pasó." }
+        por_confirmar: { type: boolean, description: "`true` mientras el plazo y su unidad no los confirme la jurídica de CENS." }
+    ParametrosCaducidad:
+      type: object
+      required: [plazo_notificacion_previa, unidad_plazo, caducidad_dato_negativo_anios, por_confirmar, actualizado_por, fecha_actualizacion]
+      description: Plazos normativos configurables (`NV_PARAMETRO`, claves `PLAZO_NOTIF_PREVIA` y `CADUCIDAD_DATO_NEGATIVO`, RF56).
+      properties:
+        plazo_notificacion_previa: { type: integer, minimum: 1, maximum: 90, example: 20, description: Mínimo de días antes del primer reporte negativo (RF36). }
+        unidad_plazo: { $ref: '#/components/schemas/UnidadPlazo' }
+        caducidad_dato_negativo_anios: { type: integer, minimum: 1, maximum: 10, example: 4, description: "Años desde la extinción de la obligación hasta que caduca el dato negativo (Ley 2157, RF37)." }
+        por_confirmar: { type: boolean, description: "`true` mientras sean los valores iniciales del documento de la Iteración 3, sin confirmar." }
+        actualizado_por: { type: string, nullable: true }
+        fecha_actualizacion: { type: string, format: date-time, nullable: true }
+    ParametrosCaducidadUpdate:
+      type: object
+      required: [plazo_notificacion_previa, unidad_plazo, caducidad_dato_negativo_anios]
+      properties:
+        plazo_notificacion_previa: { type: integer, minimum: 1, maximum: 90 }
+        unidad_plazo: { $ref: '#/components/schemas/UnidadPlazo' }
+        caducidad_dato_negativo_anios: { type: integer, minimum: 1, maximum: 10 }
+    ParametrosScore:
+      type: object
+      required: [peso_edad_mora, peso_historial, peso_saldo_relativo, por_confirmar, actualizado_por, fecha_actualizacion]
+      description: Pesos del modelo de score (`NV_PARAM_SCORE`, RF41). Suman 100.
+      properties:
+        peso_edad_mora: { type: integer, minimum: 0, maximum: 100, example: 40 }
+        peso_historial: { type: integer, minimum: 0, maximum: 100, example: 30, description: Veces que la obligación ha estado en mora. }
+        peso_saldo_relativo: { type: integer, minimum: 0, maximum: 100, example: 30, description: Saldo sobre el valor inicial. }
+        por_confirmar: { type: boolean, description: "`true` mientras sean los pesos iniciales (40 / 30 / 30), sin confirmar con CENS." }
+        actualizado_por: { type: string, nullable: true }
+        fecha_actualizacion: { type: string, format: date-time, nullable: true }
+    ParametrosScoreUpdate:
+      type: object
+      required: [peso_edad_mora, peso_historial, peso_saldo_relativo]
+      description: Los tres pesos deben sumar 100 (si no, `400` con la clave `pesos`).
+      properties:
+        peso_edad_mora: { type: integer, minimum: 0, maximum: 100 }
+        peso_historial: { type: integer, minimum: 0, maximum: 100 }
+        peso_saldo_relativo: { type: integer, minimum: 0, maximum: 100 }
+    ParametrosScoreGuardados:
+      type: object
+      required: [parametros, recalculo]
+      properties:
+        parametros: { $ref: '#/components/schemas/ParametrosScore' }
+        recalculo:
+          type: object
+          nullable: true
+          allOf: [{ $ref: '#/components/schemas/ResultadoCalculoScore' }]
+          description: Resultado del recálculo del último corte; `null` si no hay corte con ciclo mensual.
+    PesosScore:
+      type: object
+      required: [peso_edad_mora, peso_historial, peso_saldo_relativo]
+      properties:
+        peso_edad_mora: { type: integer }
+        peso_historial: { type: integer }
+        peso_saldo_relativo: { type: integer }
+    ResultadoCalculoScore:
+      type: object
+      required: [corte_id, fecha_corte, calculadas, sin_score, score_promedio, fecha_calculo, pesos]
+      properties:
+        corte_id: { type: integer }
+        fecha_corte: { type: string, format: date }
+        calculadas: { type: integer, minimum: 0, description: Obligaciones abiertas a las que se les calculó score. }
+        sin_score: { type: integer, minimum: 0, description: "Cerradas o eliminadas, que no llevan score." }
+        score_promedio: { type: number, nullable: true, minimum: 0, maximum: 100, example: 38.5, description: "`null` si no se calculó ninguna." }
+        fecha_calculo: { type: string, format: date-time }
+        pesos: { $ref: '#/components/schemas/PesosScore' }
+    DesgloseScore:
+      type: object
+      required: [variable, valor_entrada, parcial, peso, aporte]
+      properties:
+        variable: { type: string, enum: [EDAD_MORA, HISTORIAL_MORA, SALDO_RELATIVO] }
+        valor_entrada: { type: number, example: 5, description: "Lo que se midió: el código de edad de mora (Tabla 9, 0–14), las veces en mora (entero) o el saldo relativo (0–1)." }
+        parcial: { type: number, minimum: 0, maximum: 100, example: 35.71, description: "Puntaje de la variable, de 0 a 100." }
+        peso: { type: integer, minimum: 0, maximum: 100 }
+        aporte: { type: number, minimum: 0, maximum: 100, example: 14.29, description: "`parcial` × `peso` ÷ 100." }
+    ScoreRiesgo:
+      type: object
+      required: [obligacion_id, numero_obligacion, score, semaforo, corte_id, fecha_calculo, desglose]
+      description: Score de riesgo de una obligación y cómo se compone (`NV_SCORE_RIESGO`, RF40, RF42).
+      properties:
+        obligacion_id: { type: integer }
+        numero_obligacion: { $ref: '#/components/schemas/NumeroObligacion' }
+        score: { type: number, nullable: true, minimum: 0, maximum: 100, example: 72.79, description: "Mayor score = mayor riesgo de incobro. `null` si no tiene." }
+        semaforo: { $ref: '#/components/schemas/SemaforoRiesgoONulo' }
+        corte_id: { type: integer, nullable: true, description: Corte del que sale el cálculo. }
+        fecha_calculo: { type: string, format: date-time, nullable: true }
+        desglose:
+          type: array
+          description: "Una fila por variable (3); `[]` si no hay score."
+          items: { $ref: '#/components/schemas/DesgloseScore' }
+    FiltroDrilldown:
+      type: object
+      description: Parámetros de `GET /obligaciones/` que reproducen el segmento (RF39). Solo trae los que aplican.
+      properties:
+        estado_tu: { $ref: '#/components/schemas/EstadoObligacion' }
+        semaforo: { $ref: '#/components/schemas/SemaforoRiesgo' }
+    PorEstadoDashboard:
+      allOf:
+        - $ref: '#/components/schemas/ConteoEstado'
+        - type: object
+          required: [valor_saldo, filtro]
+          properties:
+            valor_saldo: { allOf: [{ $ref: '#/components/schemas/Pesos' }], description: Suma del saldo de las obligaciones del estado. }
+            filtro: { $ref: '#/components/schemas/FiltroDrilldown' }
+    MoraMensual:
+      type: object
+      required: [mes, cantidad_en_mora, valor_mora]
+      properties:
+        mes: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$', example: '2026-09' }
+        cantidad_en_mora: { type: integer, minimum: 0, description: Obligaciones con edad de mora mayor que `00` en el corte del mes. }
+        valor_mora: { $ref: '#/components/schemas/Pesos' }
+    ScoreDistribucion:
+      type: object
+      required: [semaforo, rango, cantidad, filtro]
+      properties:
+        semaforo: { $ref: '#/components/schemas/SemaforoRiesgo' }
+        rango: { type: string, enum: ['0-33', '34-66', '67-100'] }
+        cantidad: { type: integer, minimum: 0 }
+        filtro: { $ref: '#/components/schemas/FiltroDrilldown' }
+    DashboardResumen:
+      type: object
+      required: [fecha_ultimo_ciclo, total_obligaciones, abiertas, por_estado, mora_mensual, notificaciones_pendientes, score_promedio, scores_distribucion]
+      description: Indicadores del dashboard ejecutivo (RF38, RF39, RF42).
+      properties:
+        fecha_ultimo_ciclo: { type: string, format: date, nullable: true }
+        total_obligaciones: { type: integer, minimum: 0, description: "No eliminadas, también las cerradas (igual que `ResumenObligaciones.total`)." }
+        abiertas: { type: integer, minimum: 0, description: No cerradas ni eliminadas. }
+        por_estado: { type: array, items: { $ref: '#/components/schemas/PorEstadoDashboard' } }
+        mora_mensual:
+          type: array
+          description: Últimos 6 meses, del más antiguo al más reciente; los meses sin mora llegan en `0`.
+          items: { $ref: '#/components/schemas/MoraMensual' }
+        notificaciones_pendientes: { type: integer, minimum: 0, description: "Obligaciones abiertas en mora, sin primer reporte y sin notificación previa vigente (RF36)." }
+        score_promedio: { type: number, nullable: true, minimum: 0, maximum: 100, example: 38.5 }
+        scores_distribucion:
+          type: array
+          description: Siempre los tres rangos, en este orden, o `[]` si no hay scores.
+          items: { $ref: '#/components/schemas/ScoreDistribucion' }
+    RespaldoArchivo:
+      type: object
+      nullable: true
+      required: [id, hash_sha256, tamano_bytes, fecha_respaldo, almacenamiento]
+      description: Copia de respaldo del archivo plano (`NV_RESPALDO_ARCHIVO`, RF34). `null` en los archivos generados antes de la Iteración 3.
+      properties:
+        id: { type: integer }
+        hash_sha256: { type: string, pattern: '^[0-9a-f]{64}$', description: "Huella del contenido, para comprobar que la copia es la misma que se envió." }
+        tamano_bytes: { type: integer, minimum: 0 }
+        fecha_respaldo: { type: string, format: date-time }
+        almacenamiento: { type: string, enum: [ORACLE_BLOB, S3], description: Dónde se guarda; por confirmar (el documento admite las dos). }

@@ -13,6 +13,7 @@ import { CODIGOS_ROL } from '../features/auth/roles'
 import { archivosIniciales } from './datos/archivos'
 import { cicloInicial } from './datos/ciclos'
 import { homologacionesIniciales } from './datos/homologacion'
+import { avisosIniciales, PESOS_INICIALES, reportesComplementariosIniciales, UMBRAL_INICIAL } from './datos/iteracion3'
 import { eliminacionesIniciales, novedadesIniciales, rectificacionesIniciales } from './datos/novedades'
 import { reclamosIniciales } from './datos/reclamos'
 import { obligacionesIniciales } from './datos/obligacionesIteracion2'
@@ -88,6 +89,11 @@ const COLECCIONES = [
   'rectificaciones',
   'reclamos',
   'verificacionesRespaldo',
+  'avisosPrevios',
+  'conceptosJuridicos',
+  'parametrosScore',
+  'historialScore',
+  'reportesComplementarios',
 ]
 
 const inicial = () => ({
@@ -117,6 +123,13 @@ const inicial = () => ({
   reclamos: reclamosIniciales(),
   // Iteración 3 (RF34): última verificación de cada respaldo, por id. El del 31/08 ya se verificó (mockup).
   verificacionesRespaldo: { 1: { verificado_en: '2026-09-01T09:21:00-05:00', integro: true } },
+  // Iteración 3 (mocks/datos/iteracion3.js): avisos previos (RF36, RF37), conceptos jurídicos por número de
+  // obligación (C-41), parámetros e historial del score (RF42) y reportes complementarios (RF33).
+  avisosPrevios: avisosIniciales(),
+  conceptosJuridicos: {},
+  parametrosScore: { pesos: { ...PESOS_INICIALES }, umbral: UMBRAL_INICIAL, por_confirmar: true, actualizado_por: null, fecha_actualizacion: null },
+  historialScore: [{ fecha: '2026-09-05T09:50:00-05:00', usuario: 'Rosa Martínez', detalle: 'Configuración inicial · veces en mora 35 %, monto promedio 25 %, tendencia 25 %, pagos parciales 15 % · umbral 60' }],
+  reportesComplementarios: reportesComplementariosIniciales(),
 })
 
 // Lo guardado se mezcla sobre los valores iniciales POR COLECCIÓN: una pestaña guardada antes de que

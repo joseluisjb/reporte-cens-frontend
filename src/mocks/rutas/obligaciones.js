@@ -59,7 +59,9 @@ function cumple(fila, { estado_tu: estado, eliminada, abierta, cuotas_mora_min: 
   if (abierta && (fila.cerrada || fila.eliminada)) return false
   if (estado && fila.estado_tu !== estado) return false
   if (cuotas !== undefined && fila.cuotas_mora < cuotas) return false
-  if (q && !fila.numero_obligacion.toLowerCase().includes(q) && !fila.nombre_titular.toLowerCase().includes(q)) return false
+  // 0.11 (RF32): también por los últimos dígitos de la identificación (el backend los compara con el número real).
+  const porIdentificacion = q && /^\d{1,4}$/.test(q) && fila.numero_identificacion.slice(-4).endsWith(q)
+  if (q && !porIdentificacion && !fila.numero_obligacion.toLowerCase().includes(q) && !fila.nombre_titular.toLowerCase().includes(q)) return false
   return true
 }
 

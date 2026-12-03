@@ -34,7 +34,7 @@ export const avisosIniciales = () => [
 ]
 
 // Contacto enmascarado de cada medio (RF37). Las obligaciones sin celular registrado no aceptan SMS.
-export const SIN_CELULAR = new Set(['2263-9004', '2271-5502'])
+export const SIN_CELULAR = new Set(['2263-9004', '2271-5502', '2266-7745'])
 export function contactoDe(numero, titular, medio) {
   const digitos = numero.replace(/\D/g, '')
   if (medio === 'SMS') return `3•• ••• ${digitos.slice(-4)}`

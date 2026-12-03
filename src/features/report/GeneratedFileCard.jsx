@@ -35,7 +35,11 @@ export default function GeneratedFileCard({ archivo, onDescargar, descargando, o
       )}
       <dl className="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Dato etiqueta="Obligaciones incluidas" valor={archivo.nRegistros} nota={`${plural(archivo.totalRegistros, 'línea', 'líneas')}, con encabezado y totales`} />
-        <Dato etiqueta="No incluidas" valor={archivo.nExcluidas} nota="Cerradas antes o eliminadas" />
+        <Dato
+          etiqueta="No incluidas"
+          valor={archivo.nExcluidas + archivo.nRetenidas}
+          nota={`Cerradas antes o eliminadas${archivo.nRetenidas ? ` · ${plural(archivo.nRetenidas, 'retenida', 'retenidas')} por aviso previo o revisión jurídica` : ''}`}
+        />
         <Dato etiqueta="Fecha de corte" valor={formatearFechaISOLarga(archivo.fechaCorte)} />
         <Dato
           etiqueta="Saldo del archivo"

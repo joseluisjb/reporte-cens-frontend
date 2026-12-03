@@ -9,6 +9,8 @@ import { ArchivoRechazado, leerResultados } from '../datos/resultadosCargue'
 import { db, persistir } from '../db'
 import { aEntero, ahoraBogotaISO, error, espera, exigirSesion, idDeRuta, SOLO_ANALISTA, url } from '../utilidades'
 import { aEntidad } from './entidad'
+import { plazoAviso, retencionDe } from './cumplimiento'
+import { plural } from '../../lib/format'
 import { sha256Hex } from '../sha256'
 
 const SIN_CORTE = { detail: 'Corte no encontrado.' }
@@ -31,7 +33,50 @@ export function cambiarEstadoCorte(corte, estado) {
 }
 
 // Las validaciones del corte con la entidad actual.
-export const validacionesDe = (corte) => validacionesDelCorte(corte, { entidadConMarcador: aEntidad(db.entidad).con_marcador })
+// Contrato 0.11 (RF36 y guía C-41): las obligaciones en mora sin aviso previo a tiempo o con alerta jurídica sin
+// concepto que autorice reportar se RETIENEN del archivo del corte. Devuelve [obligación del corte, motivo].
+export const retenidasDelCorte = (fechaCorte) =>
+  obligacionesDelCorte(fechaCorte)
+    .map((o) => [o, retencionDe(o.registro, fechaCorte)])
+    .filter(([, motivo]) => motivo)
+
+const reglaRetencion = (retenidas, motivo, { regla, titulo, rf, detalleRetenidas, detalleOk, mensaje }) => {
+  const obligaciones = retenidas.filter(([, m]) => m === motivo).map(([o]) => ({ obligacion_id: o.obligacion_id, numero_obligacion: o.numero_obligacion, campo: null, mensaje }))
+  return {
+    regla,
+    titulo,
+    nivel: obligaciones.length ? 'advertencia' : 'ok',
+    detalle: obligaciones.length ? detalleRetenidas(obligaciones.length) : detalleOk,
+    rf,
+    por_confirmar: false,
+    obligaciones,
+  }
+}
+
+export const validacionesDe = (corte) => {
+  const validaciones = validacionesDelCorte(corte, { entidadConMarcador: aEntidad(db.entidad).con_marcador })
+  const retenidas = retenidasDelCorte(corte.fecha_corte)
+  const plazo = plazoAviso()
+  validaciones.resultados.push(
+    reglaRetencion(retenidas, 'AVISO_PREVIO', {
+      regla: 'RETENCION_AVISO_PREVIO',
+      titulo: 'Aviso previo al deudor',
+      rf: ['RF36'],
+      detalleRetenidas: (n) => `${plural(n, 'obligación en mora se retiene', 'obligaciones en mora se retienen')} del archivo hasta tener el aviso con ${plazo} días de antelación.`,
+      detalleOk: `Todas las obligaciones en mora tienen el aviso previo con ${plazo} días de antelación.`,
+      mensaje: `No tiene aviso previo con ${plazo} días de antelación.`,
+    }),
+    reglaRetencion(retenidas, 'REVISION_JURIDICA', {
+      regla: 'RETENCION_REVISION_JURIDICA',
+      titulo: 'Revisión jurídica',
+      rf: ['RF36'],
+      detalleRetenidas: (n) => `${plural(n, 'obligación se retiene', 'obligaciones se retienen')} hasta tener el concepto de jurídica.`,
+      detalleOk: 'Ninguna obligación requiere concepto jurídico en este corte.',
+      mensaje: 'Pendiente del concepto de jurídica.',
+    }),
+  )
+  return validaciones
+}
 
 // El contenido de cada archivo se guarda en `db.contenidosArchivo` al generarlo. Los iniciales no lo
 // traen: se arma la primera vez que se descargan, con los datos de entidad con que se generaron, y
@@ -98,7 +143,8 @@ export const reporteHandlers = [
     const corte = buscarCorte(params.id)
     if (!corte) return error(404, SIN_CORTE)
     if (corte.estado !== 'VALIDADO' || !validacionesDe(corte).puede_generar) return error(409, { detail: 'Valida el corte antes de generar el archivo.' })
-    const incluidas = obligacionesDelCorte(corte.fecha_corte)
+    const retenidas = new Set(retenidasDelCorte(corte.fecha_corte).map(([o]) => o.obligacion_id))
+    const incluidas = obligacionesDelCorte(corte.fecha_corte).filter((o) => !retenidas.has(o.obligacion_id))
     const largos = camposLargos(incluidas)
     if (largos.length) return error(409, { detail: 'No se generó el archivo: hay campos que no caben en su posición.', errores: largos })
 
@@ -113,7 +159,7 @@ export const reporteHandlers = [
       generado_por: usuario.nombre,
       n_registros: incluidas.length,
       total_registros: incluidas.length + 2,
-      n_excluidas: obligacionesExistentes(corte.fecha_corte).length - incluidas.length,
+      n_excluidas: obligacionesExistentes(corte.fecha_corte).length - incluidas.length - retenidas.size,
       saldo_total: incluidas.reduce((suma, o) => suma + o.valor_saldo, 0),
       longitud_registro_tipo2: LONGITUD_REGISTRO_2,
       apto_envio: !entidad.con_marcador,
@@ -133,7 +179,7 @@ export const reporteHandlers = [
     })
     // RF34 (contrato 0.11): la copia de respaldo se guarda al generar, con la huella de los mismos bytes.
     const bytes = enWindows1252(db.contenidosArchivo[archivo.id])
-    archivo.n_retenidas = 0
+    archivo.n_retenidas = retenidas.size
     archivo.respaldo = {
       id: Math.max(0, ...db.archivos.map((a) => a.respaldo?.id ?? 0)) + 1,
       hash_sha256: sha256Hex(bytes),

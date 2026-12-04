@@ -148,7 +148,7 @@ function FilaCaso({ caso: c, proximas, onConcepto }) {
       </td>
       <td className="whitespace-nowrap">
         {formatearFechaISO(c.fechaExigibilidad)}
-        <div className="text-xs text-muted">Hace {tiempoDesde(c.mesesDesdeExigibilidad)}</div>
+        {c.mesesDesdeExigibilidad != null && <div className="text-xs text-muted">Hace {tiempoDesde(c.mesesDesdeExigibilidad)}</div>}
       </td>
       <td className="text-right whitespace-nowrap">{formatearCOP(c.valorMora)}</td>
       <td className="min-w-45">

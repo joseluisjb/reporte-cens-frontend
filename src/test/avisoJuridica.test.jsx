@@ -1,5 +1,6 @@
-// Iteración 3 · RF36, RF37 y revisión jurídica (contrato 0.11, mockups de la Iteración 3, pantallas 19 y 23;
-// guía C-39: 20 días calendario, C-41: 18 meses y 8 años) y la retención en Generar Reporte.
+// Iteración 3 · RF36, RF37 y revisión jurídica (contrato 0.12 = formas del backend, pantallas 19 y 23; guía C-39:
+// 20 días calendario, C-41: 18 meses y 8 años) y la retención en Generar Reporte. El backend lista los avisos de un
+// corte con actualización de estados: las pruebas de la pantalla simulan que el corte 31/10 ya la tiene.
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
@@ -16,27 +17,36 @@ import { renderConSesion } from './renderApp'
 const ANALISTA = ['jperez@example.com', 'Analista123']
 const comoAnalista = () => login(...ANALISTA)
 const llamar = (metodo, url, datos) => api.request({ method: metodo, url, data: datos, validateStatus: () => true })
+const ciclo = (fecha_corte, corte_id) => ({ corte_id, fecha_corte, fecha_ejecucion: `${fecha_corte}T08:00:00-05:00`, ejecutada_por: 'Juan Pérez', primer_reporte: 0, cambios_estado: 0, cierres: 0, rechazados: 0 })
+// Los cortes 31/10 y 30/09 con actualización de estados (el mock solo trae la del 30/09).
+const conCicloDel31 = () => server.use(http.get(`${API_URL}/ciclos/`, () => HttpResponse.json([ciclo('2026-10-31', 2), ciclo('2026-09-30', 1)])))
 
 describe('aviso previo en el backend simulado (RF36, RF37)', () => {
-  test('próximo corte: 9 en mora, una sin aviso y una con el aviso fuera de plazo; cumple el contrato', async () => {
+  test('corte 31/10: 9 en mora, una sin aviso y una con el aviso fuera de plazo; cumple el contrato', async () => {
     await comoAnalista()
-    const res = await llamar('get', '/avisos-previos/')
+    const res = await llamar('get', '/avisos-previos/?fecha_corte=2026-10-31')
     expect(res.status).toBe(200)
     expectCumpleContrato('get', '/avisos-previos/', 200, res.data)
-    expect(res.data).toMatchObject({ fecha_corte: '2026-10-31', proximo_corte: '2026-10-31', ultimo_corte: '2026-09-30', fecha_limite: '2026-10-11', plazo_dias: 20 })
-    expect(res.data.resumen).toEqual({ en_mora: 9, a_tiempo: 7, fuera_de_plazo: 1, pendientes: 1, sin_aviso: 1 })
-    const porNumero = Object.fromEntries(res.data.obligaciones.map((o) => [o.numero_obligacion, o]))
-    expect(porNumero['2266-7745']).toMatchObject({ obligacion_id: null, ingresa_en_corte: true, situacion: 'SIN_AVISO', ultimo_aviso: null })
-    expect(porNumero['2267-3361']).toMatchObject({ situacion: 'FUERA_DE_PLAZO', puede_reportar_desde: '2026-11-09' })
-    expect(porNumero['2262-3318'].ultimo_aviso).toMatchObject({ medio: 'CARTA', estado: 'ENTREGADO', enviado_por: 'Diana Niño' })
+    expect(res.data).toHaveLength(9)
+    const porNumero = Object.fromEntries(res.data.map((o) => [o.numero_obligacion, o]))
+    expect(porNumero['2266-7745']).toMatchObject({ obligacion_id: 14, fecha_corte: '2026-10-31', ingresa_en_corte: true, situacion_aviso: 'SIN_AVISO', retencion: 'AVISO_PREVIO' })
+    expect(porNumero['2267-3361']).toMatchObject({ situacion_aviso: 'FUERA_DE_PLAZO', puede_reportar_desde: '2026-11-09', retencion: 'AVISO_PREVIO' })
+    expect(porNumero['2262-3318']).toMatchObject({ situacion_aviso: 'A_TIEMPO', retencion: null })
+    conCicloDel31()
+    const avisos = await getNotices()
+    expect(avisos).toMatchObject({ fechaCorte: '2026-10-31', proximoCorte: '2026-10-31', ultimoCorte: '2026-09-30', fechaLimite: '2026-10-11', plazoDias: 20 })
+    expect(avisos.resumen).toEqual({ enMora: 9, aTiempo: 7, fueraDePlazo: 1, pendientes: 1, sinAviso: 1 })
   })
 
-  test('último corte: todo a tiempo; fecha mal escrita da 400', async () => {
+  test('corte 30/09: todo a tiempo; sin fecha o con la fecha mal escrita da 400', async () => {
     await comoAnalista()
+    expect(await getNotices()).toMatchObject({ fechaCorte: '2026-09-30', ultimoCorte: null })
     expect((await getNotices('2026-09-30')).resumen).toEqual({ enMora: 7, aTiempo: 7, fueraDePlazo: 0, pendientes: 0, sinAviso: 0 })
-    const malo = await llamar('get', '/avisos-previos/?fecha_corte=30-09-2026')
-    expect(malo.status).toBe(400)
-    expectCumpleContrato('get', '/avisos-previos/', 400, malo.data)
+    for (const consulta of ['', '?fecha_corte=30-09-2026']) {
+      const malo = await llamar('get', `/avisos-previos/${consulta}`)
+      expect(malo.status).toBe(400)
+      expectCumpleContrato('get', '/avisos-previos/', 400, malo.data)
+    }
   })
 
   test('enviar por correo deja el aviso a tiempo; una carta pide fecha; SMS sin celular da 422', async () => {
@@ -47,7 +57,7 @@ describe('aviso previo en el backend simulado (RF36, RF37)', () => {
     expect(res.status).toBe(201)
     expectCumpleContrato('post', '/avisos-previos/', 201, res.data)
     expect(res.data).toMatchObject({ obligacion_id: null, fecha: '2026-10-10', medio: 'CORREO', estado: 'ENVIADO', enviado_por: 'Juan Pérez', contacto: 'c•••••@example.com' })
-    expect((await getNotices()).obligaciones.find((o) => o.numeroObligacion === '2266-7745').situacion).toBe('A_TIEMPO')
+    expect((await getNotices('2026-10-31')).obligaciones.find((o) => o.numeroObligacion === '2266-7745').situacion).toBe('A_TIEMPO')
 
     const sinFecha = await llamar('post', '/avisos-previos/', { numero_obligacion: '2267-3361', medio: 'CARTA' })
     expect(sinFecha.status).toBe(400)
@@ -62,26 +72,25 @@ describe('aviso previo en el backend simulado (RF36, RF37)', () => {
   test('el envío en lote manda por correo los que no tienen aviso', async () => {
     await comoAnalista()
     expect(await sendPendingNotices('2026-10-31')).toEqual({ enviados: 1, numeros: ['2266-7745'] })
-    expect((await getNotices()).resumen.sinAviso).toBe(0)
+    expect((await getNotices('2026-10-31')).resumen.sinAviso).toBe(0)
   })
 })
 
 describe('revisión jurídica en el backend simulado (guía C-41)', () => {
-  test('las dos financiaciones del sistema comercial para el próximo corte y registrar su concepto', async () => {
+  test('lista las alertas con su retención y registra un concepto', async () => {
     await comoAnalista()
     const res = await llamar('get', '/revision-juridica/')
     expectCumpleContrato('get', '/revision-juridica/', 200, res.data)
-    expect(res.data).toMatchObject({ fecha_corte: '2026-09-30', proximo_corte: '2026-10-31', obligaciones: [], resumen: { pendientes: 2, autorizadas: 0, no_reportar: 0 } })
-    expect(res.data.proximas.map((c) => [c.numero_obligacion, c.alerta])).toEqual([
-      ['2238-1145', 'DATO_CADUCADO'],
-      ['2239-5520', 'PRIMER_REPORTE_TARDIO'],
+    expect(res.data.map((c) => [c.numero_obligacion, c.alerta_juridica, c.retencion, c.concepto_juridico])).toEqual([
+      ['2238-1145', 'DATO_CADUCADO', 'REVISION_JURIDICA', null],
+      ['2239-5520', 'PRIMER_REPORTE_TARDIO', 'REVISION_JURIDICA', null],
     ])
     const cuerpo = { decision: 'NO_REPORTAR', referencia: 'Memorando JUR-2026-114', fecha: '2026-10-05', observacion: '' }
     expectPeticionCumpleContrato('put', '/revision-juridica/{numero_obligacion}/', cuerpo)
     const guardado = await llamar('put', '/revision-juridica/2238-1145/', cuerpo)
     expect(guardado.status).toBe(200)
     expectCumpleContrato('put', '/revision-juridica/{numero_obligacion}/', 200, guardado.data)
-    expect(guardado.data.concepto).toMatchObject({ decision: 'NO_REPORTAR', registrado_por: 'Juan Pérez' })
+    expect(guardado.data.concepto_juridico).toMatchObject({ decision: 'NO_REPORTAR', registrado_por: 'Juan Pérez' })
     expect((await getLegalReview()).resumen).toEqual({ pendientes: 1, autorizadas: 0, noReportar: 1 })
   })
 
@@ -113,6 +122,7 @@ describe('retención en Generar Reporte', () => {
 
 describe('pantalla 19 · Aviso Previo al Deudor', () => {
   const abrir = async () => {
+    conCicloDel31()
     await renderConSesion('/avisos-previos', ...ANALISTA)
     await screen.findByRole('heading', { name: 'Aviso Previo al Deudor', level: 1 })
     return screen.findByRole('table', { name: 'Obligaciones en mora y su aviso previo' })
@@ -161,8 +171,8 @@ describe('pantalla 19 · Aviso Previo al Deudor', () => {
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Enviar aviso' }))
     expect(await within(dialogo).findByText('El titular no tiene celular registrado. Elige otro medio.')).toBeInTheDocument()
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Cancelar' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Último corte · 30/09/2026' }))
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Último corte · 30/09/2026' })).toHaveAttribute('aria-pressed', 'true'))
+    await userEvent.click(screen.getByRole('button', { name: 'Corte anterior · 30/09/2026' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Corte anterior · 30/09/2026' })).toHaveAttribute('aria-pressed', 'true'))
     expect(screen.getByRole('button', { name: 'Enviar avisos pendientes por correo (0)' })).toBeDisabled()
   })
 
@@ -183,11 +193,9 @@ describe('pantalla 23 · Revisión Jurídica', () => {
   test('lista las alertas y registra un concepto que autoriza reportar', async () => {
     await renderConSesion('/revision-juridica', ...ANALISTA)
     await screen.findByRole('heading', { name: 'Revisión Jurídica', level: 1 })
-    expect(await screen.findByText('Ninguna obligación tiene alerta jurídica en este corte.')).toBeInTheDocument()
-    const proximas = screen.getByRole('table', { name: 'Detectadas en el sistema comercial para el corte 31/10/2026' })
-    const fila = within(proximas).getByText('2239-5520').closest('tr')
+    const fila = (await screen.findByText('2239-5520')).closest('tr')
     expect(fila).toHaveTextContent('Primer reporte negativo tardío')
-    expect(fila).toHaveTextContent('Se retendrá al ingresar')
+    expect(fila).toHaveTextContent('Retenida: pendiente de concepto')
     await userEvent.click(within(fila).getByRole('button', { name: 'Registrar el concepto de 2239-5520' }))
     const dialogo = await screen.findByRole('dialog', { name: 'Registrar concepto jurídico' })
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Guardar concepto' }))

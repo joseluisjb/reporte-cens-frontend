@@ -1,14 +1,15 @@
 // Aviso Previo al Deudor (pantalla 19 de los mockups de la Iteración 3, RF36 y RF37), solo Analista. Ninguna
 // obligación se reporta en negativo sin un aviso al deudor con el plazo de la guía (C-39: 20 días calendario
-// antes del corte, Ley 2157). Muestra las obligaciones en mora del próximo o del último corte con la situación
-// de su aviso, deja enviar (correo o SMS) o registrar (carta) un aviso y enviar en lote los pendientes por correo.
+// antes del corte, Ley 2157). Muestra las obligaciones en mora de los dos cortes más recientes con actualización
+// de estados y la situación de su aviso; deja enviar (correo o SMS) o registrar (carta) un aviso y enviar en lote
+// los pendientes por correo. El detalle de los avisos de una obligación está en la Consulta (pantalla 16).
 import { useCallback, useEffect, useState } from 'react'
 import { Alert, Button, Card, EmptyState, Icon, Kpi, KpiGrid, PageHeader, Spinner, Table, useToast } from '../../components/ui'
 import { cx } from '../../components/ui/cx'
 import { mensajeDeError } from '../../lib/api'
 import { formatearCOP, formatearFechaISO, plural } from '../../lib/format'
+import { descripcionEstado } from '../transunion/catalogosTU'
 import { usePageTitle } from '../../lib/usePageTitle'
-import { ESTADO_AVISO, MEDIO_AVISO } from '../compliance/textos'
 import { getNotices, sendPendingNotices } from './noticesService'
 import SendNoticeModal from './SendNoticeModal'
 import SituacionAvisoBadge from './SituacionAvisoBadge'
@@ -24,7 +25,7 @@ function textoSituacion(o, plazo) {
 export default function NoticesPage() {
   usePageTitle('Aviso Previo al Deudor')
   const toast = useToast()
-  const [fechaCorte, setFechaCorte] = useState(null) // null = el próximo corte
+  const [fechaCorte, setFechaCorte] = useState(null) // null = el corte más reciente
   const [datos, setDatos] = useState(null)
   const [error, setError] = useState('')
   const [intento, setIntento] = useState(0)
@@ -83,7 +84,12 @@ export default function NoticesPage() {
           <Spinner className="size-6" />
         </div>
       )}
-      {datos && (
+      {datos && !datos.fechaCorte && (
+        <Card>
+          <EmptyState>Todavía no hay cortes con la actualización de estados. Ejecútala en Actualización Mensual para revisar los avisos.</EmptyState>
+        </Card>
+      )}
+      {datos?.fechaCorte && (
         <>
           <div className="mb-5">
             <Alert tone="info">
@@ -94,11 +100,11 @@ export default function NoticesPage() {
           </div>
           <div role="group" aria-label="Corte a revisar" className="mb-5 flex flex-wrap gap-2">
             <Pildora activa={esProximo} onClick={() => setFechaCorte(datos.proximoCorte)}>
-              Próximo corte · {formatearFechaISO(datos.proximoCorte)}
+              Corte más reciente · {formatearFechaISO(datos.proximoCorte)}
             </Pildora>
             {datos.ultimoCorte && (
               <Pildora activa={!esProximo} onClick={() => setFechaCorte(datos.ultimoCorte)}>
-                Último corte · {formatearFechaISO(datos.ultimoCorte)}
+                Corte anterior · {formatearFechaISO(datos.ultimoCorte)}
               </Pildora>
             )}
           </div>
@@ -165,7 +171,6 @@ function TablaAvisos({ obligaciones, plazo, onEnviar }) {
           <th scope="col" className="text-right!">
             Valor en mora
           </th>
-          <th scope="col">Último aviso (fecha, medio y contacto)</th>
           <th scope="col">Situación</th>
           <th scope="col">Acciones</th>
         </tr>
@@ -185,23 +190,8 @@ function TablaAvisos({ obligaciones, plazo, onEnviar }) {
             <td className="text-right whitespace-nowrap">
               {formatearCOP(o.valorMora)}
               <div className="text-xs text-muted">
-                {plural(o.diasMora, 'día', 'días')} · {plural(o.cuotasMora, 'cuota', 'cuotas')}
+                {o.estadoTu} · {descripcionEstado(o.estadoTu)}
               </div>
-            </td>
-            <td className="whitespace-nowrap">
-              {o.ultimoAviso ? (
-                <>
-                  {formatearFechaISO(o.ultimoAviso.fecha)}
-                  <div className="text-xs text-muted">
-                    {MEDIO_AVISO[o.ultimoAviso.medio]} · {o.ultimoAviso.contacto}
-                  </div>
-                  <div className="text-xs text-muted">
-                    {ESTADO_AVISO[o.ultimoAviso.estado]} · {o.ultimoAviso.enviadoPor ?? 'Automático'}
-                  </div>
-                </>
-              ) : (
-                <span className="text-muted">—</span>
-              )}
             </td>
             <td className="min-w-50">
               <SituacionAvisoBadge situacion={o.situacion} />

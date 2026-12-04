@@ -1,31 +1,33 @@
 // Revisión Jurídica (pantalla 23; RF56 propuesto en la guía, C-41): obligaciones cuyo primer reporte negativo
 // sería más de 18 meses después de la exigibilidad, o con más de 8 años sin pago, y el concepto de jurídica.
-// Contrato 0.11, PROPUESTO; con VITE_USE_MOCKS=true responden los mocks. Solo Analista de Cartera.
+// Contrato 0.12 = lo que responde el backend (`ciclo/cumplimiento.py`): una lista con las del último corte con
+// actualización de estados; el resumen se calcula aquí. Solo Analista de Cartera.
 import { api, ENDPOINTS } from '../../lib/api'
 import { soloFecha } from '../../lib/format'
 import { mapConcepto } from '../compliance/complianceMapper'
 
 const mapCaso = (raw) => ({
-  obligacionId: raw.obligacion_id ?? null,
   numeroObligacion: raw.numero_obligacion,
   nombreTitular: raw.nombre_titular,
-  estadoTu: raw.estado_tu ?? null,
-  alerta: raw.alerta,
+  estadoTu: null,
+  alerta: raw.alerta_juridica,
   fechaExigibilidad: soloFecha(raw.fecha_exigibilidad),
-  mesesDesdeExigibilidad: raw.meses_desde_exigibilidad,
+  mesesDesdeExigibilidad: null,
   valorMora: raw.valor_mora,
-  reportadaEnNegativo: raw.reportada_en_negativo,
-  concepto: mapConcepto(raw.concepto),
+  retencion: raw.retencion ?? null,
+  concepto: mapConcepto(raw.concepto_juridico),
 })
 
 export async function getLegalReview() {
   const { data } = await api.get(ENDPOINTS.revisionJuridica)
+  const obligaciones = data.map(mapCaso)
+  const decision = (d) => obligaciones.filter((c) => c.concepto?.decision === d).length
   return {
-    fechaCorte: soloFecha(data.fecha_corte),
-    proximoCorte: soloFecha(data.proximo_corte),
-    resumen: { pendientes: data.resumen.pendientes, autorizadas: data.resumen.autorizadas, noReportar: data.resumen.no_reportar },
-    obligaciones: data.obligaciones.map(mapCaso),
-    proximas: data.proximas.map(mapCaso),
+    fechaCorte: null,
+    proximoCorte: null,
+    resumen: { pendientes: obligaciones.filter((c) => !c.concepto).length, autorizadas: decision('REPORTAR'), noReportar: decision('NO_REPORTAR') },
+    obligaciones,
+    proximas: [],
   }
 }
 

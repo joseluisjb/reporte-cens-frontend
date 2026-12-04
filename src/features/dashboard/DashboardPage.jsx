@@ -197,7 +197,7 @@ function Ranking({ datos, orden, onOrden }) {
           {datos.ranking.map((d, i) => {
             const valor = porMonto ? d.valorMora : d.diasMora
             return (
-              <li key={d.nombreTitular} className="grid grid-cols-[1.5rem_minmax(0,14rem)_1fr_auto] items-center gap-3 text-[13px]">
+              <li key={`${d.nombreTitular}-${d.identificacion}`} className="grid grid-cols-[1.5rem_minmax(0,14rem)_1fr_auto] items-center gap-3 text-[13px]">
                 <span className="text-right text-muted">{i + 1}</span>
                 <span>
                   {d.nombreTitular}

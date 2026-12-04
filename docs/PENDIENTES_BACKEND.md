@@ -376,22 +376,19 @@ Lo que sí coincide campo por campo con el contrato (serializers y vistas): cicl
 
 ---
 
-## 6. Iteración 3 (HU-E): endpoints del contrato 0.11, propuesta
+## 6. Iteración 3 (HU-E): estado en el backend (contrato 0.12)
 
-Todo lo de esta sección es **propuesta**: el backend todavía no lo implementa y el frontend lo construye contra mocks con el contrato 0.11, que sigue los **mockups de la Iteración 3** (pantallas 16 a 23) y las fichas del FP-15. Reemplaza a la 0.10, que seguía el documento de reparto (decisiones 29 a 31 del README del contrato). Las reglas legales salen de la guía (`docs/CAMBIOS_GUIA_TU.md`): aviso previo de **20 días calendario** (C-39) y revisión jurídica a los 18 meses y 8 años (C-41).
+Cotejo del 04/12/2026 sobre el backend `dev` a3262f1. El backend implementó casi toda la HU-E. En el aviso previo, la revisión jurídica, el dashboard y el score usó formas distintas de la 0.11, y el frontend las adoptó en la **0.12** (decisión 32 del README del contrato). Las reglas legales salen de la guía (`docs/CAMBIOS_GUIA_TU.md` del backend): aviso previo de **20 días calendario** (C-39) y revisión jurídica a los 18 meses y 8 años (C-41).
 
-| RF | Qué falta en el backend | Quién (documento) |
+| RF | Estado en el backend | Qué falta |
 |---|---|---|
-| RF32 | `GET /obligaciones/?q=` que también busque por los últimos dígitos de la identificación; `GET /obligaciones/{id}/reportes/` y `GET /obligaciones/{id}/cumplimiento/` | Clara · Dilan |
-| RF33 | `GET /reportes-complementarios/tipos/`, `GET`/`POST /reportes-complementarios/` y su descarga en Excel o **PDF** (6 tipos + histórico de una obligación); auditoría `exportacion` | Clara · Dilan |
-| RF34 | Guardar al generar el archivo una copia del archivo **y de la información fuente** (`NV_RESPALDO_ARCHIVO`, SHA-256); `respaldo` y `n_retenidas` en `Archivo`; `GET /respaldos/`, `POST /respaldos/{id}/verificar/`, `GET /respaldos/{id}/descarga/`; `409 sin_respaldo` en `registrar-envio` | Clara · Dilan |
-| RF36, RF37 | `GET`/`POST /avisos-previos/` y `POST /avisos-previos/masivo/` (correo y SMS por Apps Script, carta registrada a mano), parámetro `PLAZO_AVISO_PREVIO` (20), retención en el archivo y regla `RETENCION_AVISO_PREVIO` | Clara |
-| RF56 (C-41) | `GET /revision-juridica/` y `PUT /revision-juridica/{numero_obligacion}/`; retención y regla `RETENCION_REVISION_JURIDICA` | Clara |
-| RF38, RF39 | `GET /dashboard/` con `desde`, `hasta`, `rango_mora` y `orden` | Clara · Dilan |
-| RF40–RF42 | `GET /score/` (por **deudor**, 4 variables, niveles por umbral), `GET`/`PUT /parametros/score/`, `POST /parametros/score/simular/`, `GET /parametros/score/historial/` | Clara · Santiago |
-| Panel | `avisos_pendientes`, `proximo_corte`, `deudores_alto_riesgo` y `revision_juridica_pendiente` en `/panel/resumen/` | Clara |
-| Base de datos | Tablas del aviso previo, respaldo, concepto jurídico, parámetros y resultados del score | Angel |
-
-**Diferencia con lo que ya hay en el backend (`main` 3d2b893):** `ciclo/score.py` (PR #112) calcula un score **por obligación** con tres variables (edad de mora, veces en mora y saldo relativo, 40/30/30) y semáforo 33/66, como el documento de reparto. RF40 (FP-15 y mockup) pide el score **por deudor** con veces en mora, monto promedio, tendencia y pagos parciales (35/25/25/15), umbral de alto riesgo (60) y niveles Alto, Medio y Bajo; la normalización está en la descripción de `GET /score/`.
+| RF32 | ✅ `GET /obligaciones/?q=` por los últimos dígitos de la identificación, `/obligaciones/{id}/reportes/` y `/cumplimiento/` | — |
+| RF33 | ✅ Reportes complementarios en Excel y PDF | — |
+| RF34 | ❌ No hay respaldos | `NV_RESPALDO_ARCHIVO`, `respaldo` y `n_retenidas` en `Archivo`, `GET /respaldos/`, `POST /respaldos/{id}/verificar/`, `GET /respaldos/{id}/descarga/` y el `409 sin_respaldo` al registrar el envío. La pantalla 18 solo funciona con los mocks |
+| RF36, RF37 | ✅ `/avisos-previos/` y `/avisos-previos/masivo/`, retención en el archivo | Una ruta para leer el parámetro `PLAZO_AVISO_PREVIO`: el frontend usa 20 por defecto. Sería útil que la lista trajera el último aviso y los días y cuotas en mora |
+| RF56 (C-41) | ✅ `/revision-juridica/` | — |
+| RF38, RF39 | ✅ `/dashboard/` | — |
+| RF40–RF42 | ✅ `/score/` por deudor y `/parametros/score/` (leer, guardar, simular, historial) | Sería útil que cada deudor trajera sus obligaciones y su mora, para enlazarlo con la Consulta |
+| Panel | ✅ `avisos_pendientes`, `proximo_corte`, `deudores_alto_riesgo` y `revision_juridica_pendiente` | — |
 
 **Por confirmar con jurídica o CENS:** qué hacer con la obligación retenida en un reporte total (C-42), la regla de las obligaciones de hasta el 15 % de un SMMLV (C-40), los topes de normalización del score y el tiempo de conservación de los respaldos.

@@ -23,15 +23,17 @@ describe('dashboard en el backend simulado', () => {
     expect(res.data).toMatchObject({ fecha_corte: '2026-09-30', desde: '2026-01-31', hasta: '2026-09-30', rango_mora: 'todas', orden: 'monto' })
     expect(res.data.cortes).toHaveLength(9)
     expect(res.data.indicadores.obligaciones).toBe(11)
-    expect(res.data.por_estado).toEqual([
-      { estado_tu: '01', cantidad: 7 },
-      { estado_tu: '03', cantidad: 1 },
-      { estado_tu: '06', cantidad: 1 },
-      { estado_tu: '02', cantidad: 2 },
-      { estado_tu: '07', cantidad: 0 },
+    expect(res.data.cortes[0]).toEqual({ corte_id: 1, fecha_corte: '2026-01-31' })
+    // Como el backend: solo los estados con obligaciones.
+    expect(res.data.por_estado.map((e) => [e.estado, e.label, e.cantidad])).toEqual([
+      ['01', 'Vigente', 7],
+      ['03', 'Dudoso recaudo', 1],
+      ['06', 'Castigada', 1],
+      ['02', 'Saldada', 2],
     ])
+    expect(Object.keys(res.data.por_edad_mora[0])).toEqual(['tramo', 'cantidad', 'valor_mora'])
     expect(res.data.por_edad_mora.reduce((s, t) => s + t.cantidad, 0)).toBe(11)
-    expect(res.data.ranking.map((d) => d.nombre_titular).slice(0, 3)).toEqual(['Hotel Mirador Cúcuta', 'Transportes Catatumbo S.A.S.', 'Diana Patricia Niño'])
+    expect(res.data.ranking.map((d) => d.nombre_deudor).slice(0, 3)).toEqual(['Hotel Mirador Cúcuta', 'Transportes Catatumbo S.A.S.', 'Diana Patricia Niño'])
   })
 
   test('filtra por rango de mora y ordena el ranking por días; 400 con un rango que no existe', async () => {
@@ -70,7 +72,6 @@ describe('pantalla 20 · Dashboard de Cartera', () => {
       '03 · Dudoso recaudo1',
       '06 · Castigada1',
       '02 · Saldada2',
-      '07 · Castigada recuperada0',
     ])
     expect(within(screen.getByRole('list', { name: 'Obligaciones por edad de mora' })).getAllByRole('listitem')[0]).toHaveTextContent('Al día4')
     expect(screen.getByRole('img', { name: 'Evolución mensual de la mora total' })).toBeInTheDocument()

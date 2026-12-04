@@ -360,6 +360,23 @@ Plantilla de PR:
 > **IA:** (se usó apoyo de IA para… / no se usó IA)
 > **Datos sensibles:** no hay datos reales, credenciales ni `.env`.
 
+## 10.1 Iteración 3: componentes visuales de la HU-E (hechos)
+
+Las pantallas 16 a 23 de los mockups de la Iteración 3 funcionan contra los mocks (contrato 0.11). Johan dejó una versión base de tres componentes visuales y Angel los completó (incluidos los dos que el documento de reparto ponía a nombre de Omar). Quedaron en `dev` el 03/12/2026. Si hay que cambiarlos, se hace en una rama y PR hacia `dev`, **sin tocar** servicios, mappers, mocks, `endpoints.js` ni la navegación. No se instalan librerías de gráficas: todo va en SVG o CSS.
+
+| Componente | Dónde se usa | Qué tiene | PR |
+|---|---|---|---|
+| `src/features/dashboard/BarrasHorizontales.jsx` (`items: [{ clave, etiqueta, valor, color? }]`, `formato`, `label`) | Dashboard de Cartera: «Obligaciones por estado» y «Obligaciones por edad de mora» | Tooltip, barras en 0 sin dibujar y tabla en «Ver los datos en tabla». El color lo pasa quien la usa (`bg-estado-*` en la gráfica por estado); sin `color` va el color base, porque los tramos de edad de mora también se llaman 01, 02, 03. | #88 (Angel, tarea 146) |
+| `src/features/notices/SituacionAvisoBadge.jsx` (`situacion: A_TIEMPO`, `FUERA_DE_PLAZO`, `REBOTADO` o `SIN_AVISO`) | Aviso Previo al Deudor (tabla) | Icono y texto siempre visibles, nunca solo color. Una situación desconocida no muestra nada. | #89 (Angel, tarea 142) |
+| `src/features/score/ScoreBar.jsx` (`score` de 0 a 100, `nivel: ALTO`, `MEDIO` o `BAJO`) | Score de Riesgo (tabla) | Ancho proporcional, número siempre a la vista con contraste AA y valores acotados entre 0 y 100. | #90 (Angel, tarea 150) |
+
+El informe de QA de la HU-E sobre los mocks está en `docs/pruebas/informe-qa-iteracion3-angel.md` (#91).
+
+**Reglas de las pantallas de la HU-E:**
+- El aviso previo exige **20 días calendario** (guía C-39). En pantalla no se escriben códigos RF ni «por confirmar».
+- Los textos de situación, medio y alerta jurídica están en `src/features/compliance/textos.js`.
+- Las pruebas de cada pantalla están en `src/test/respaldos.test.jsx`, `consultaReportes.test.jsx`, `avisoJuridica.test.jsx`, `dashboard.test.jsx` y `score.test.jsx`. Tienen que seguir pasando.
+
 ## 11. ¿Dudas?
 
 Pregúntale a Johan antes de cambiar algo fuera de tu carpeta. Si el backend todavía no tiene un endpoint, **no lo inventes como definitivo**: déjalo en el mock, márcalo como "propuesto" en `endpoints.js` y anótalo en `docs/PENDIENTES_BACKEND.md`.

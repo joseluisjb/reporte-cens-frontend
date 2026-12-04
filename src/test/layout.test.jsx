@@ -5,26 +5,29 @@ import { ANALISTA, renderApp, renderConSesion } from './renderApp'
 const menuPrincipal = () => screen.getByRole('navigation', { name: 'Navegación principal' })
 
 describe('menú lateral por rol', () => {
-  test('el Administrador ve sus 7 opciones agrupadas por sección y sin etiquetas', async () => {
+  test('el Administrador ve sus 8 opciones agrupadas por sección y sin etiquetas', async () => {
     renderApp('/panel')
     await screen.findByRole('heading', { name: /bienvenido/i })
     const nav = within(menuPrincipal())
-    expect(nav.getAllByRole('link')).toHaveLength(7)
+    expect(nav.getAllByRole('link')).toHaveLength(8)
     const seccion = (nombre) => within(nav.getByRole('list', { name: nombre })).getAllByRole('link').map((a) => a.textContent)
-    expect(seccion('Extracción')).toEqual(['Extracción de Cartera', 'Parametrización de Conceptos'])
-    expect(seccion('Administración')).toEqual(['Gestión de Usuarios', 'Auditoría', 'Datos de la Entidad', 'Homologación de Estados'])
+    // Secciones de los mockups de la Iteración 3.
+    expect(seccion('Cartera')).toEqual(['Extracción de Cartera'])
+    expect(seccion('Configuración')).toEqual(['Parametrización de Conceptos', 'Datos de la Entidad', 'Homologación de Estados', 'Parámetros del Score'])
+    expect(seccion('Administración')).toEqual(['Gestión de Usuarios', 'Auditoría'])
     expect(nav.queryByRole('link', { name: /obligaciones y estados|generar reporte/i })).not.toBeInTheDocument()
   })
 
-  test('el Analista ve sus 8 opciones agrupadas por sección y ninguna de administración', async () => {
+  test('el Analista ve sus 15 opciones agrupadas por sección y ninguna de administración', async () => {
     renderApp('/panel', ANALISTA)
     await screen.findByRole('heading', { name: /bienvenido, juan/i })
     const nav = within(menuPrincipal())
-    expect(nav.getAllByRole('link')).toHaveLength(8)
+    expect(nav.getAllByRole('link')).toHaveLength(15)
     const seccion = (nombre) => within(nav.getByRole('list', { name: nombre })).getAllByRole('link').map((a) => a.textContent)
-    expect(seccion('Extracción')).toEqual(['Extracción de Cartera'])
+    expect(seccion('Cartera')).toEqual(['Extracción de Cartera', 'Consulta de Obligación'])
     expect(seccion('Ciclo de vida')).toEqual(['Obligaciones y Estados', 'Actualización Mensual', 'Refinanciaciones'])
-    expect(seccion('Reporte a TransUnion')).toEqual(['Generar Reporte', 'Reclamos Habeas Data', 'Novedades Urgentes'])
+    expect(seccion('Reporte a TransUnion')).toEqual(['Generar Reporte', 'Aviso Previo al Deudor', 'Revisión Jurídica', 'Reclamos Habeas Data', 'Novedades Urgentes', 'Respaldos'])
+    expect(seccion('Análisis')).toEqual(['Dashboard de Cartera', 'Score de Riesgo', 'Reportes Complementarios'])
     for (const nombre of [/gestión de usuarios/i, /auditoría/i, /parametrización/i, /datos de la entidad/i, /homologación de estados/i]) {
       expect(nav.queryByRole('link', { name: nombre })).not.toBeInTheDocument()
     }

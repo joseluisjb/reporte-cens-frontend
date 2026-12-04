@@ -35,8 +35,10 @@ const DRF_EN_ESPANOL = {
   'Not found.': MENSAJES_POR_ESTADO[404],
 }
 
-const aTexto = (v) => (Array.isArray(v) ? v.filter(Boolean).join(' ') : typeof v === 'string' ? v : '')
 const esObjetoPlano = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
+// Un serializador anidado de DRF devuelve { campo: { subcampo: ['mensaje'] } }: se juntan sus mensajes.
+const aTexto = (v) =>
+  Array.isArray(v) ? v.filter(Boolean).join(' ') : typeof v === 'string' ? v : esObjetoPlano(v) ? Object.values(v).map(aTexto).filter(Boolean).join(' ') : ''
 // Una lista de objetos (ej. `errores: [{ regla, mensaje }]`) no es el mensaje de un campo.
 const esListaDeObjetos = (v) => Array.isArray(v) && v.some(esObjetoPlano)
 

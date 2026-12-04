@@ -59,6 +59,24 @@ export const ENDPOINTS = {
   eliminacionReactivar: (id) => `/eliminaciones/${id}/reactivar/`,
   rectificaciones: '/rectificaciones/', // 0.9.2: acepta novedad_id
   rectificacionConfirmar: (id) => `/rectificaciones/${id}/confirmar/`,
+  // Iteración 3 · HU-E (contrato 0.12), implementadas en el backend. Solo Analista, salvo donde se indica.
+  respaldos: '/respaldos/', // RF34 · pantalla 18
+  respaldoVerificar: (id) => `/respaldos/${id}/verificar/`,
+  respaldoDescarga: (id) => `/respaldos/${id}/descarga/`, // text/plain (Windows-1252)
+  obligacionReportes: (id) => `/obligaciones/${id}/reportes/`, // RF32 · pantalla 16
+  obligacionCumplimiento: (id) => `/obligaciones/${id}/cumplimiento/`, // RF32, RF36, RF37
+  reportesComplementariosTipos: '/reportes-complementarios/tipos/', // RF33 · pantalla 17
+  reportesComplementarios: '/reportes-complementarios/',
+  reporteComplementarioDescarga: (id) => `/reportes-complementarios/${id}/descarga/`, // xlsx o pdf
+  avisosPrevios: '/avisos-previos/', // RF36, RF37 · pantalla 19 (GET con ?fecha_corte obligatoria, POST enviar o registrar)
+  avisosPreviosMasivo: '/avisos-previos/masivo/',
+  revisionJuridica: '/revision-juridica/', // guía C-41 · pantalla 23
+  revisionJuridicaConcepto: (numero) => `/revision-juridica/${encodeURIComponent(numero)}/`, // PUT
+  dashboard: '/dashboard/', // RF38, RF39 · pantalla 20
+  score: '/score/', // RF40, RF41 · pantalla 21 (Analista)
+  parametrosScore: '/parametros/score/', // RF42 · pantalla 22 (GET los dos roles; PUT Administrador)
+  parametrosScoreSimular: '/parametros/score/simular/', // Administrador
+  parametrosScoreHistorial: '/parametros/score/historial/', // Administrador
   // Solo existe en los mocks (modo demostración). El backend real NO lo tendrá.
   demoSwitchProfile: '/demo/switch-profile/',
 }

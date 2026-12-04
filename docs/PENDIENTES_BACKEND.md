@@ -373,3 +373,22 @@ Lo que sí coincide campo por campo con el contrato (serializers y vistas): cicl
   - el nombre del estado 12 en la Tabla 4b es «Ley 1564 de 2012 Insolvencia PNNC» (Manual, p. 64), como ya lo tiene la base.
 
 - **Novedades, eliminaciones y rectificaciones (pantalla 14, RF24, RF50, RF55, contrato 0.9.2).** Solo el Analista. `GET /novedades/` es un arreglo plano, el más reciente primero, con filtros `estado` y `tipo` (400 por campo si no son válidos). `POST /novedades/` exige `motivo_eliminacion` (Tabla 28) en una eliminación. `POST /novedades/{id}/gestionar/` exige `numero_transaccion_tu` y `fecha_gestion` (la pantalla manda la fecha del día, como el mockup v3), responde 409 si la novedad no está pendiente y, si es una eliminación, crea la eliminación bloqueada (RF50) sin repetirla si la obligación ya estaba eliminada. `GET /eliminaciones/` pagina `{ total, resultados }` y la pantalla pide `limite=100`. `POST /eliminaciones/{id}/reactivar/` exige `numero_activacion_tu` y `fecha_activacion`, y responde 409 si ya se reactivó. Una corrección son dos registros: la pantalla crea la novedad `CORRECCION` y luego `POST /rectificaciones/` con su `novedad_id` (**0.9.2**; 400 en `novedad_id` si no existe); «Rectifica el corte…» sale de `GET /rectificaciones/`. La pantalla busca el `obligacion_id` de la rectificación con `GET /obligaciones/?q=` y exige coincidencia exacta del número. `valor_anterior` lo pone el backend desde el corte afectado (en el mock queda `null`).
+
+---
+
+## 6. Iteración 3 (HU-E): estado en el backend (contrato 0.12)
+
+Cotejo del 04/12/2026 sobre el backend `dev` a3262f1, actualizado con los respaldos (PR #132, `dev` 2d5ec4c). El backend implementó toda la HU-E. En el aviso previo, la revisión jurídica, el dashboard y el score usó formas distintas de la 0.11, y el frontend las adoptó en la **0.12** (decisión 32 del README del contrato). Las reglas legales salen de la guía (`docs/CAMBIOS_GUIA_TU.md` del backend): aviso previo de **20 días calendario** (C-39) y revisión jurídica a los 18 meses y 8 años (C-41).
+
+| RF | Estado en el backend | Qué falta |
+|---|---|---|
+| RF32 | ✅ `GET /obligaciones/?q=` por los últimos dígitos de la identificación, `/obligaciones/{id}/reportes/` y `/cumplimiento/` | — |
+| RF33 | ✅ Reportes complementarios en Excel y PDF | — |
+| RF34 | ✅ Copia del archivo con SHA-256 al generarlo (PR #132), `respaldo` y `n_retenidas` en `Archivo` (`null` en los archivos anteriores), `/respaldos/`, verificar, descarga y `409 sin_respaldo` | — |
+| RF36, RF37 | ✅ `/avisos-previos/` y `/avisos-previos/masivo/`, retención en el archivo | Una ruta para leer el parámetro `PLAZO_AVISO_PREVIO`: el frontend usa 20 por defecto. Sería útil que la lista trajera el último aviso y los días y cuotas en mora |
+| RF56 (C-41) | ✅ `/revision-juridica/` | — |
+| RF38, RF39 | ✅ `/dashboard/` | — |
+| RF40–RF42 | ✅ `/score/` por deudor y `/parametros/score/` (leer, guardar, simular, historial) | Sería útil que cada deudor trajera sus obligaciones y su mora, para enlazarlo con la Consulta |
+| Panel | ✅ `avisos_pendientes`, `proximo_corte`, `deudores_alto_riesgo` y `revision_juridica_pendiente` | — |
+
+**Por confirmar con jurídica o CENS:** qué hacer con la obligación retenida en un reporte total (C-42), la regla de las obligaciones de hasta el 15 % de un SMMLV (C-40), los topes de normalización del score y el tiempo de conservación de los respaldos.

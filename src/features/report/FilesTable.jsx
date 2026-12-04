@@ -7,9 +7,9 @@ import { Button, Icon, Table } from '../../components/ui'
 import { formatearCOP, formatearFechaHora, formatearFechaISO } from '../../lib/format'
 import EstadoArchivoBadge from './EstadoArchivoBadge'
 
-// `descargando`: Set con los ids de los archivos que se están descargando. `enviables`: Set con los ids
+// `descargando` y `descargandoRespaldo`: Set con los ids de los archivos (o de sus copias de respaldo, RF34) que se están descargando. `enviables`: Set con los ids
 // de los archivos cuyo envío se puede registrar. `ultimos`: Set con el archivo más reciente de cada corte.
-export default function FilesTable({ archivos, onDescargar, descargando, ultimos, enviables, onRegistrarEnvio, onCargarResultados, onVerResultados }) {
+export default function FilesTable({ archivos, onDescargar, descargando, onDescargarRespaldo, descargandoRespaldo, ultimos, enviables, onRegistrarEnvio, onCargarResultados, onVerResultados }) {
   return (
     <Table compact caption="Archivos generados">
       <thead>
@@ -35,6 +35,8 @@ export default function FilesTable({ archivos, onDescargar, descargando, ultimos
             archivo={a}
             onDescargar={onDescargar}
             descargando={descargando.has(a.id)}
+            onDescargarRespaldo={onDescargarRespaldo}
+            descargandoRespaldo={descargandoRespaldo.has(a.id)}
             esUltimo={ultimos.has(a.id)}
             enviable={enviables.has(a.id)}
             onRegistrarEnvio={onRegistrarEnvio}
@@ -48,7 +50,7 @@ export default function FilesTable({ archivos, onDescargar, descargando, ultimos
 }
 
 // Los manejadores son estables en la página: una acción sobre un archivo solo vuelve a dibujar su fila.
-const Fila = memo(function Fila({ archivo: a, onDescargar, descargando, esUltimo, enviable, onRegistrarEnvio, onCargarResultados, onVerResultados }) {
+const Fila = memo(function Fila({ archivo: a, onDescargar, descargando, onDescargarRespaldo, descargandoRespaldo, esUltimo, enviable, onRegistrarEnvio, onCargarResultados, onVerResultados }) {
   return (
     <tr>
       <td className="font-mono whitespace-nowrap">{formatearFechaHora(a.fechaGeneracion)}</td>
@@ -65,6 +67,17 @@ const Fila = memo(function Fila({ archivo: a, onDescargar, descargando, esUltimo
           <Button variant="outline" size="sm" loading={descargando} onClick={() => onDescargar(a)} aria-label={`Descargar el archivo ${a.nombre}`}>
             Descargar
           </Button>
+          {a.respaldo && (
+            <Button
+              variant="ghost"
+              size="sm"
+              loading={descargandoRespaldo}
+              onClick={() => onDescargarRespaldo(a)}
+              aria-label={`Descargar la copia de respaldo del archivo ${a.nombre}`}
+            >
+              Respaldo
+            </Button>
+          )}
           <AccionDeEnvio
             archivo={a}
             esUltimo={esUltimo}

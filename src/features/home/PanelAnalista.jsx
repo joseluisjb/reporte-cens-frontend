@@ -1,5 +1,6 @@
 // Panel del Analista (pantalla 4, HU-B y HU-C): aviso de entidad con relleno (RF57), «Estado de la
-// cartera» (RF19), «Último archivo para TransUnion» (RF20) y tres indicadores (RF23, RF24, RF19).
+// cartera» (RF19), «Último archivo para TransUnion» (RF20) y tres indicadores (RF23, RF24, RF19). De la Iteración 3
+// (mockups de la HU-E): avisos previos pendientes, deudores en alto riesgo y casos en revisión jurídica.
 // El Administrador no lo ve ni lo pide (HomePage lo muestra solo al Analista). Mockup v3: vPanel2.
 import { useCallback, useEffect, useId, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -68,6 +69,18 @@ export default function PanelAnalista() {
         <Indicador to="/novedades" icono="clock" etiqueta="Novedades urgentes pendientes" valor={resumen.novedadesPendientes} />
         <Indicador to="/obligaciones?cuotas_mora_min=2" icono="warn" etiqueta="Obligaciones con 2 o más cuotas en mora" valor={resumen.conDosOMasCuotas} />
       </div>
+      {resumen.avisosPendientes !== null && (
+        <div className="grid gap-4 md:grid-cols-3">
+          <Indicador
+            to="/avisos-previos"
+            icono="mail"
+            etiqueta={`Avisos previos pendientes${resumen.proximoCorte ? ` para el corte ${formatearFechaISO(resumen.proximoCorte)}` : ''}`}
+            valor={resumen.avisosPendientes}
+          />
+          <Indicador to="/score" icono="gauge" etiqueta="Deudores en alto riesgo" valor={resumen.deudoresAltoRiesgo ?? '—'} />
+          <Indicador to="/revision-juridica" icono="scale" etiqueta="Obligaciones en revisión jurídica" valor={resumen.revisionJuridicaPendiente ?? '—'} />
+        </div>
+      )}
     </div>
   )
 }

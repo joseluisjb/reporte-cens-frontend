@@ -1,4 +1,4 @@
-// Simula el backend Django según el contrato `docs/contrato/openapi.yaml` (0.9); rutas en lib/api/endpoints.js.
+// Simula el backend Django según el contrato `docs/contrato/openapi.yaml` (0.11); rutas en lib/api/endpoints.js.
 // Responde como lo haría DRF: errores en { detail } o { campo: ['mensaje'] }.
 // Un archivo por módulo en `rutas/`; el orden importa (MSW usa el primer handler que coincide).
 import { auditoriaHandlers } from './rutas/auditoria'
@@ -16,6 +16,12 @@ import { obligacionesHandlers } from './rutas/obligaciones'
 import { panelHandlers } from './rutas/panel'
 import { refinanciacionesHandlers } from './rutas/refinanciaciones'
 import { reporteHandlers } from './rutas/reporte'
+import { respaldosHandlers } from './rutas/respaldos'
+import { consultaHandlers } from './rutas/consulta'
+import { avisosHandlers } from './rutas/avisos'
+import { dashboardHandlers } from './rutas/dashboard'
+import { scoreHandlers } from './rutas/score'
+import { reportesComplementariosHandlers } from './rutas/reportesComplementarios'
 import { saludHandlers } from './rutas/salud'
 import { usuariosHandlers } from './rutas/usuarios'
 
@@ -38,4 +44,11 @@ export const handlers = [
   ...homologacionHandlers,
   ...novedadesHandlers,
   ...reclamosHandlers,
+  // Iteración 3 (contrato 0.11, propuestas)
+  ...respaldosHandlers,
+  ...consultaHandlers,
+  ...reportesComplementariosHandlers,
+  ...avisosHandlers,
+  ...dashboardHandlers,
+  ...scoreHandlers,
 ]

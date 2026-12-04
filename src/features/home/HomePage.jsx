@@ -7,6 +7,7 @@ import { useAuth } from '../auth/authContext'
 import { ROLES } from '../auth/roles'
 import { getLatestCut } from '../extraction/extractionService'
 import { countActiveUsers } from '../users/usersService'
+import PanelAdministrador from './PanelAdministrador'
 import PanelAnalista from './PanelAnalista'
 
 // Inicio. La tarjeta "Usuarios activos" (RF27) la ve solo el Administrador: el Analista ni la
@@ -26,6 +27,7 @@ export default function HomePage() {
         <TarjetaUltimaExtraccion />
       </div>
       {user.rol === ROLES.ANALISTA && <PanelAnalista />}
+      {esAdmin && <PanelAdministrador />}
     </>
   )
 }

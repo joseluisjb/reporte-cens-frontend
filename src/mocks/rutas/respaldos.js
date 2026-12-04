@@ -1,5 +1,5 @@
-// Respaldos de los archivos para TransUnion (pantalla 18, RF34) del backend simulado. Propuesta del contrato
-// 0.11; SOLO Analista. Cada archivo generado trae su copia (`archivo.respaldo`); aquí se listan, se verifican
+// Respaldos de los archivos para TransUnion (pantalla 18, RF34) del backend simulado (contrato 0.12, como el
+// backend); SOLO Analista. Cada archivo generado trae su copia (`archivo.respaldo`); aquí se listan, se verifican
 // (se vuelve a calcular la huella de la copia) y se descargan.
 import { http, HttpResponse } from 'msw'
 import { ENDPOINTS } from '../../lib/api/endpoints'
@@ -67,7 +67,7 @@ export const respaldosHandlers = [
     return new HttpResponse(enWindows1252(contenidoDe(archivo)), {
       status: 200,
       headers: {
-        'Content-Type': 'application/octet-stream',
+        'Content-Type': 'text/plain; charset=windows-1252',
         'Content-Disposition': `attachment; filename="${archivo.nombre}.txt"`,
         'X-Hash-SHA256': archivo.respaldo.hash_sha256,
       },

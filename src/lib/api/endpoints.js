@@ -59,12 +59,10 @@ export const ENDPOINTS = {
   eliminacionReactivar: (id) => `/eliminaciones/${id}/reactivar/`,
   rectificaciones: '/rectificaciones/', // 0.9.2: acepta novedad_id
   rectificacionConfirmar: (id) => `/rectificaciones/${id}/confirmar/`,
-  // Iteración 3 · HU-E (contrato 0.12). Implementadas en el backend, salvo los respaldos (RF34), que siguen
-  // PROPUESTOS (docs/PENDIENTES_BACKEND.md §6) y solo responden con VITE_USE_MOCKS=true. Solo Analista, salvo
-  // donde se indica.
-  respaldos: '/respaldos/', // RF34 · pantalla 18 · PROPUESTO
+  // Iteración 3 · HU-E (contrato 0.12), implementadas en el backend. Solo Analista, salvo donde se indica.
+  respaldos: '/respaldos/', // RF34 · pantalla 18
   respaldoVerificar: (id) => `/respaldos/${id}/verificar/`,
-  respaldoDescarga: (id) => `/respaldos/${id}/descarga/`, // application/octet-stream
+  respaldoDescarga: (id) => `/respaldos/${id}/descarga/`, // text/plain (Windows-1252)
   obligacionReportes: (id) => `/obligaciones/${id}/reportes/`, // RF32 · pantalla 16
   obligacionCumplimiento: (id) => `/obligaciones/${id}/cumplimiento/`, // RF32, RF36, RF37
   reportesComplementariosTipos: '/reportes-complementarios/tipos/', // RF33 · pantalla 17

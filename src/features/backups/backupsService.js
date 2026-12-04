@@ -1,5 +1,5 @@
-// Respaldos de los archivos para TransUnion (pantalla 18, RF34). Contrato 0.11, PROPUESTO: el backend todavía
-// no tiene estas rutas; con VITE_USE_MOCKS=true responden los mocks. Solo Analista de Cartera.
+// Respaldos de los archivos para TransUnion (pantalla 18, RF34). Contrato 0.12, implementado en el backend
+// (`cartera/servicios.py`). Solo Analista de Cartera.
 import { api, ENDPOINTS } from '../../lib/api'
 import { guardarArchivo, nombreDeDescarga } from '../../lib/descarga'
 import { mapRespaldo } from './backupsMapper'

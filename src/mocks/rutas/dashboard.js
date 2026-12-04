@@ -1,7 +1,8 @@
-// Dashboard de Cartera (pantalla 20, RF38, RF39) del backend simulado. Propuesta del contrato 0.11; SOLO
-// Analista. Indicadores del último corte filtrables por rango de mora y evolución mensual por rango de fechas.
+// Dashboard de Cartera (pantalla 20, RF38, RF39) del backend simulado, con la forma del contrato 0.12 (la del
+// backend); SOLO Analista. Indicadores del último corte filtrables por rango de mora y evolución mensual por
+// rango de fechas.
 import { http, HttpResponse } from 'msw'
-import { esEstadoDeCierre } from '../../features/transunion/catalogosTU'
+import { descripcionEstado, esEstadoDeCierre } from '../../features/transunion/catalogosTU'
 import { ENDPOINTS } from '../../lib/api/endpoints'
 import { HISTORIA_CARTERA } from '../datos/iteracion3'
 import { aResumen } from '../datos/obligacionesIteracion2'
@@ -13,17 +14,17 @@ const RANGOS = { todas: null, al_dia: [0, 0], '1-29': [1, 29], '30-89': [30, 89]
 const ORDEN_ESTADOS = ['01', '03', '06', '02', '07']
 const FECHA = /^\d{4}-\d{2}-\d{2}$/
 
-// Tramos de la Tabla 9 del mockup (por código de edad de mora).
+// Tramos de la Tabla 9 (por código de edad de mora), los mismos del backend.
 const TRAMOS = [
-  ['AL_DIA', 'Al día', (f) => f.valor_mora === 0],
-  ['00', '00 · con mora (menos de 30 días)', (f) => f.valor_mora > 0 && f.edad_mora === '00'],
-  ['01', '01 · Mora 30', (f) => f.edad_mora === '01'],
-  ['02', '02 · Mora 60', (f) => f.edad_mora === '02'],
-  ['03', '03 · Mora 90', (f) => f.edad_mora === '03'],
-  ['04-05', '04 a 05 · Mora 120 a 179', (f) => ['04', '05'].includes(f.edad_mora)],
-  ['06-11', '06 a 11 · Mora 180 a 359', (f) => f.edad_mora >= '06' && f.edad_mora <= '11'],
-  ['12-13', '12 a 13 · Mora 360 a 729', (f) => ['12', '13'].includes(f.edad_mora)],
-  ['14', '14 · Mora 730 o más', (f) => f.edad_mora === '14'],
+  ['AL_DIA', (f) => f.valor_mora === 0],
+  ['00', (f) => f.valor_mora > 0 && f.edad_mora === '00'],
+  ['01', (f) => f.edad_mora === '01'],
+  ['02', (f) => f.edad_mora === '02'],
+  ['03', (f) => f.edad_mora === '03'],
+  ['04-05', (f) => ['04', '05'].includes(f.edad_mora)],
+  ['06-11', (f) => f.edad_mora >= '06' && f.edad_mora <= '11'],
+  ['12-13', (f) => ['12', '13'].includes(f.edad_mora)],
+  ['14', (f) => f.edad_mora === '14'],
 ]
 
 // Las obligaciones que cuentan en un corte: no eliminadas, ya ingresadas y no cerradas antes de ese corte.
@@ -60,24 +61,31 @@ export function dashboard({ desde, hasta, rango = 'todas', orden = 'monto' }) {
   const mora = filas.reduce((s, f) => s + f.valor_mora, 0)
   const porTitular = new Map()
   for (const f of filas.filter((x) => x.valor_mora > 0 && !x.cerrada)) {
-    const d = porTitular.get(f.nombre_titular) ?? { nombre_titular: f.nombre_titular, obligaciones: 0, valor_mora: 0, dias_mora: 0 }
+    const d = porTitular.get(f.nombre_titular) ?? { nombre_deudor: f.nombre_titular, numero_identificacion: f.numero_identificacion, obligaciones: 0, saldo: 0, valor_mora: 0, dias_mora: 0 }
     d.obligaciones += 1
+    d.saldo += f.valor_saldo
     d.valor_mora += f.valor_mora
     d.dias_mora = Math.max(d.dias_mora, f.dias_mora)
     porTitular.set(f.nombre_titular, d)
   }
-  const ranking = [...porTitular.values()].sort((a, b) => (orden === 'dias' ? b.dias_mora - a.dias_mora : b.valor_mora - a.valor_mora) || a.nombre_titular.localeCompare(b.nombre_titular)).slice(0, 8)
+  const ranking = [...porTitular.values()].sort((a, b) => (orden === 'dias' ? b.dias_mora - a.dias_mora : b.valor_mora - a.valor_mora) || a.nombre_deudor.localeCompare(b.nombre_deudor)).slice(0, 8)
 
   return {
     fecha_corte: corte,
-    cortes,
+    cortes: cortes.map((fecha, i) => ({ corte_id: i + 1, fecha_corte: fecha })),
     desde: desdeReal,
     hasta: hastaReal,
     rango_mora: rango,
     orden,
     indicadores: { obligaciones: filas.length, saldo, valor_mora: mora, porcentaje_mora: saldo ? Math.round((mora / saldo) * 1000) / 10 : 0 },
-    por_estado: ORDEN_ESTADOS.map((e) => ({ estado_tu: e, cantidad: filas.filter((f) => f.estado_tu === e).length })),
-    por_edad_mora: TRAMOS.map(([tramo, etiqueta, cumple]) => ({ tramo, etiqueta, cantidad: filas.filter(cumple).length })),
+    por_estado: ORDEN_ESTADOS.map((e) => {
+      const delEstado = filas.filter((f) => f.estado_tu === e)
+      return { estado: e, label: descripcionEstado(e), cantidad: delEstado.length, monto_total: delEstado.reduce((s, f) => s + f.valor_saldo, 0) }
+    }).filter((e) => e.cantidad > 0),
+    por_edad_mora: TRAMOS.map(([tramo, cumple]) => {
+      const delTramo = filas.filter(cumple)
+      return { tramo, cantidad: delTramo.length, valor_mora: delTramo.reduce((s, f) => s + f.valor_mora, 0) }
+    }),
     evolucion: serie.filter((s) => s.fecha_corte >= desdeReal && s.fecha_corte <= hastaReal),
     ranking,
   }

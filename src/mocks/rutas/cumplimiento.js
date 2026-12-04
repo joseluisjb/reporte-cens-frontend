@@ -56,6 +56,7 @@ export function obligacionAviso({ o, fila, nueva }, fechaCorte) {
     obligacion_id: nueva ? null : o.id,
     numero_obligacion: o.numero,
     nombre_titular: o.titular,
+    estado_tu: fila.estado_tu,
     valor_mora: fila.valor_mora,
     dias_mora: fila.dias_mora,
     cuotas_mora: fila.cuotas_mora,

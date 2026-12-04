@@ -59,10 +59,10 @@ export const ENDPOINTS = {
   eliminacionReactivar: (id) => `/eliminaciones/${id}/reactivar/`,
   rectificaciones: '/rectificaciones/', // 0.9.2: acepta novedad_id
   rectificacionConfirmar: (id) => `/rectificaciones/${id}/confirmar/`,
-  // Iteración 3 · HU-E (contrato 0.11, mockups de la Iteración 3). PROPUESTO: el backend todavía no tiene estas
-  // rutas (docs/PENDIENTES_BACKEND.md §6); con VITE_USE_MOCKS=true responden los mocks. Solo Analista, salvo
+  // Iteración 3 · HU-E (contrato 0.12). Implementadas en el backend, salvo los respaldos (RF34), que siguen
+  // PROPUESTOS (docs/PENDIENTES_BACKEND.md §6) y solo responden con VITE_USE_MOCKS=true. Solo Analista, salvo
   // donde se indica.
-  respaldos: '/respaldos/', // RF34 · pantalla 18
+  respaldos: '/respaldos/', // RF34 · pantalla 18 · PROPUESTO
   respaldoVerificar: (id) => `/respaldos/${id}/verificar/`,
   respaldoDescarga: (id) => `/respaldos/${id}/descarga/`, // application/octet-stream
   obligacionReportes: (id) => `/obligaciones/${id}/reportes/`, // RF32 · pantalla 16
@@ -70,7 +70,7 @@ export const ENDPOINTS = {
   reportesComplementariosTipos: '/reportes-complementarios/tipos/', // RF33 · pantalla 17
   reportesComplementarios: '/reportes-complementarios/',
   reporteComplementarioDescarga: (id) => `/reportes-complementarios/${id}/descarga/`, // xlsx o pdf
-  avisosPrevios: '/avisos-previos/', // RF36, RF37 · pantalla 19 (GET con ?fecha_corte, POST enviar o registrar)
+  avisosPrevios: '/avisos-previos/', // RF36, RF37 · pantalla 19 (GET con ?fecha_corte obligatoria, POST enviar o registrar)
   avisosPreviosMasivo: '/avisos-previos/masivo/',
   revisionJuridica: '/revision-juridica/', // guía C-41 · pantalla 23
   revisionJuridicaConcepto: (numero) => `/revision-juridica/${encodeURIComponent(numero)}/`, // PUT

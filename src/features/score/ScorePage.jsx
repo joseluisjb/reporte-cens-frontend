@@ -7,10 +7,10 @@ import { Link } from 'react-router-dom'
 import { Alert, Badge, Button, buttonClasses, Card, EmptyState, Icon, PageHeader, Spinner, Table } from '../../components/ui'
 import { cx } from '../../components/ui/cx'
 import { mensajeDeError } from '../../lib/api'
-import { formatearCOP, formatearFechaISO, plural } from '../../lib/format'
+import { formatearCOP, formatearFechaISO } from '../../lib/format'
 import { usePageTitle } from '../../lib/usePageTitle'
 import ScoreBar from './ScoreBar'
-import { getScore, NIVEL_RIESGO, textoTendencia, VARIABLES_SCORE } from './scoreService'
+import { formatearScore, getScore, NIVEL_RIESGO, textoTendencia, VARIABLES_SCORE } from './scoreService'
 
 const FILTROS = [
   ['TODOS', 'Todos'],
@@ -114,27 +114,26 @@ function AltoRiesgo({ datos }) {
       ) : (
         <ul aria-label="Deudores en alto riesgo" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {alto.map((d) => (
-            <li key={d.nombreTitular}>
+            <li key={`${d.nombreTitular}-${d.identificacion}`}>
               <Card className="flex h-full flex-col gap-2.5 p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <b>{d.nombreTitular}</b>
-                    <div className="text-xs text-muted">{d.obligaciones.map((o) => o.numeroObligacion).join(', ')}</div>
+                    <div className="text-xs text-muted">Identificación {d.identificacion}</div>
                   </div>
-                  <span className="rounded-lg bg-error-claro px-2.5 py-1 font-hd text-xl font-bold text-error-d" aria-label={`Score ${d.score}`}>
-                    {d.score}
+                  <span className="rounded-lg bg-error-claro px-2.5 py-1 font-hd text-xl font-bold text-error-d" aria-label={`Score ${formatearScore(d.score)}`}>
+                    {formatearScore(d.score)}
                   </span>
                 </div>
                 <div className="text-[13px] text-muted">
                   Pesa más: <b className="text-ink">{d.factorPrincipal}</b>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
-                  <Badge tone="off">{formatearCOP(d.valorMora)} en mora</Badge>
-                  <Badge tone="off">{plural(d.diasMora, 'día', 'días')}</Badge>
+                  <Badge tone="off">{d.variables.vecesEnMora} de 12 meses en mora</Badge>
                   <Badge tone="off">{textoTendencia(d.variables.tendencia)}</Badge>
                 </div>
-                <Link to={`/consulta?obligacion=${d.obligaciones[0].id}`} className={cx(buttonClasses({ variant: 'outline', size: 'sm' }), 'self-start')}>
-                  Consultar obligación
+                <Link to="/consulta" className={cx(buttonClasses({ variant: 'outline', size: 'sm' }), 'self-start')}>
+                  Buscar sus obligaciones
                 </Link>
               </Card>
             </li>
@@ -197,17 +196,14 @@ function TablaDeudores({ deudores }) {
               <th scope="col" className="text-right!">
                 Pagos parciales
               </th>
-              <th scope="col" className="text-right!">
-                Mora actual
-              </th>
+              <th scope="col">Identificación</th>
             </tr>
           </thead>
           <tbody>
             {deudores.map((d) => (
-              <tr key={d.nombreTitular}>
+              <tr key={`${d.nombreTitular}-${d.identificacion}`}>
                 <td>
                   {d.nombreTitular}
-                  <div className="text-xs text-muted">{d.obligaciones.map((o) => o.numeroObligacion).join(', ')}</div>
                 </td>
                 <td>
                   <ScoreBar score={d.score} nivel={d.nivel} />
@@ -219,7 +215,7 @@ function TablaDeudores({ deudores }) {
                 <td className="text-right whitespace-nowrap">{formatearCOP(d.variables.montoPromedio)}</td>
                 <td className="whitespace-nowrap">{textoTendencia(d.variables.tendencia)}</td>
                 <td className="text-right">{d.variables.pagosParciales}</td>
-                <td className="text-right whitespace-nowrap">{formatearCOP(d.valorMora)}</td>
+                <td className="whitespace-nowrap">{d.identificacion}</td>
               </tr>
             ))}
           </tbody>

@@ -128,7 +128,7 @@ const inicial = () => ({
   avisosPrevios: avisosIniciales(),
   conceptosJuridicos: {},
   parametrosScore: { pesos: { ...PESOS_INICIALES }, umbral: UMBRAL_INICIAL, por_confirmar: true, actualizado_por: null, fecha_actualizacion: null },
-  historialScore: [{ fecha: '2026-09-05T09:50:00-05:00', usuario: 'Rosa Martínez', detalle: 'Configuración inicial · veces en mora 35 %, monto promedio 25 %, tendencia 25 %, pagos parciales 15 % · umbral 60' }],
+  historialScore: [{ id: 1, fecha: '2026-09-05T09:50:00-05:00', usuario: 'Rosa Martínez', pesos: { veces_en_mora: 35, monto_promedio: 25, tendencia: 25, pagos_parciales: 15 }, umbral: 60, detalle: 'Configuración inicial · veces en mora 35 %, monto promedio 25 %, tendencia 25 %, pagos parciales 15 % · umbral 60' }],
   reportesComplementarios: reportesComplementariosIniciales(),
 })
 

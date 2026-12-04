@@ -11,7 +11,7 @@ import { renderConSesion } from './renderApp'
 const ANALISTA = ['jperez@example.com', 'Analista123']
 const ADMIN = ['rmartinez@example.com', 'Admin12345']
 const llamar = (metodo, url, datos) => api.request({ method: metodo, url, data: datos, validateStatus: () => true })
-const PESOS = { veces_en_mora: 35, monto_promedio: 25, tendencia: 25, pagos_parciales: 15 }
+const PESOS = { veces_mora: 35, monto_promedio: 25, tendencia: 25, pagos_parciales: 15 }
 
 describe('score por deudor en el backend simulado (RF40, RF41)', () => {
   test('GET /score/ cumple el contrato: 9 deudores, 3 en alto riesgo con el umbral 60', async () => {
@@ -19,8 +19,8 @@ describe('score por deudor en el backend simulado (RF40, RF41)', () => {
     const res = await llamar('get', '/score/')
     expect(res.status).toBe(200)
     expectCumpleContrato('get', '/score/', 200, res.data)
-    expect(res.data).toMatchObject({ fecha_corte: '2026-09-30', umbral: 60, pesos: PESOS, resumen: { alto: 3, medio: 4, bajo: 2 } })
-    expect(res.data.deudores.map((d) => [d.nombre_titular, d.score, d.nivel])).toEqual([
+    expect(res.data).toMatchObject({ fecha_corte: '2026-09-30', nivel: null, umbral: 60, total: 9 })
+    expect(res.data.resultados.map((d) => [d.nombre_deudor, d.score, d.nivel])).toEqual([
       ['Transportes Catatumbo S.A.S.', 85, 'ALTO'],
       ['Hotel Mirador Cúcuta', 82, 'ALTO'],
       ['Diana Patricia Niño', 75, 'ALTO'],
@@ -31,8 +31,9 @@ describe('score por deudor en el backend simulado (RF40, RF41)', () => {
       ['Ferretería La Esquina', 25, 'BAJO'],
       ['Luis Fernando Cáceres', 24, 'BAJO'],
     ])
-    expect(res.data.deudores[0].factor_principal).toBe('veces_en_mora')
-    expect((await llamar('get', '/score/?nivel=ALTO')).data.deudores).toHaveLength(3)
+    expect(Object.keys(res.data.resultados[0].variables)).toEqual(['veces_en_mora', 'monto_promedio_adeudado', 'tendencia_cuotas', 'pagos_parciales'])
+    const altos = (await llamar('get', '/score/?nivel=ALTO')).data
+    expect(altos).toMatchObject({ nivel: 'ALTO', total: 3 })
     expect((await llamar('get', '/score/?nivel=OTRO')).status).toBe(400)
   })
 
@@ -49,10 +50,10 @@ describe('score por deudor en el backend simulado (RF40, RF41)', () => {
     const sinSuma = await llamar('put', '/parametros/score/', { pesos: { ...PESOS, tendencia: 30 }, umbral: 60 })
     expect(sinSuma.status).toBe(400)
     expectCumpleContrato('put', '/parametros/score/', 400, sinSuma.data)
-    expect(sinSuma.data).toEqual({ non_field_errors: ['Las ponderaciones deben sumar exactamente 100 %.'] })
+    expect(sinSuma.data).toEqual({ pesos: { non_field_errors: ['Los cuatro pesos deben sumar 100.'] } })
     const guardado = await llamar('put', '/parametros/score/', { pesos: PESOS, umbral: 50 })
     expectCumpleContrato('put', '/parametros/score/', 200, guardado.data)
-    expect(guardado.data).toMatchObject({ umbral: 50, por_confirmar: false, actualizado_por: 'Rosa Martínez' })
+    expect(guardado.data).toMatchObject({ pesos: PESOS, umbral: 50, por_confirmar: false, actualizado_por: 'Rosa Martínez' })
     const historial = await llamar('get', '/parametros/score/historial/')
     expectCumpleContrato('get', '/parametros/score/historial/', 200, historial.data)
     expect(historial.data[0].detalle).toBe('Veces en mora 35 %, monto promedio 25 %, tendencia 25 %, pagos parciales 15 % · umbral 50')
@@ -81,7 +82,7 @@ describe('pantalla 21 · Score de Riesgo', () => {
     expect(tarjetas).toHaveLength(3)
     expect(tarjetas[0]).toHaveTextContent('Transportes Catatumbo S.A.S.')
     expect(tarjetas[0]).toHaveTextContent('Pesa más: Veces en mora')
-    expect(within(tarjetas[0]).getByRole('link', { name: 'Consultar obligación' })).toHaveAttribute('href', '/consulta?obligacion=8')
+    expect(within(tarjetas[0]).getByRole('link', { name: 'Buscar sus obligaciones' })).toHaveAttribute('href', '/consulta')
     expect(screen.getByText('Recalculado con el corte 30/09/2026')).toBeInTheDocument()
     const variables = within(screen.getByRole('list', { name: 'Variables del score' })).getAllByRole('listitem')
     expect(variables[0]).toHaveTextContent(/^35 %Veces en mora/)
@@ -93,7 +94,7 @@ describe('pantalla 21 · Score de Riesgo', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Bajo (2)' }))
     expect(within(tabla).getAllByRole('row')).toHaveLength(3)
     expect(within(tabla).getAllByRole('row')[1]).toHaveTextContent('Ferretería La Esquina')
-    expect(within(tabla).getAllByRole('row')[1]).toHaveTextContent('25Bajo0 de 12$1.450.000Estable0$0')
+    expect(within(tabla).getAllByRole('row')[1]).toHaveTextContent('25Bajo0 de 12$1.450.000Estable0')
   })
 })
 

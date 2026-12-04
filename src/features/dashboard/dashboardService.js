@@ -1,9 +1,22 @@
-// Dashboard de Cartera (pantalla 20, RF38, RF39). Contrato 0.11, PROPUESTO: el backend todavía no tiene esta
-// ruta; con VITE_USE_MOCKS=true responde el mock. Solo Analista de Cartera.
+// Dashboard de Cartera (pantalla 20, RF38, RF39). Contrato 0.12 = lo que responde el backend
+// (`ciclo/servicios.py`, `obtener_dashboard`). Solo Analista de Cartera.
 import { api, ENDPOINTS } from '../../lib/api'
 import { hayValor } from '../../lib/api/pagina'
 import { soloFecha } from '../../lib/format'
 import { descripcionEstado } from '../transunion/catalogosTU'
+
+// Tramos de edad de mora (Tabla 9) que agrupa el backend, en su orden.
+export const TRAMOS_EDAD_MORA = Object.freeze({
+  AL_DIA: 'Al día',
+  '00': '00 · con mora (menos de 30 días)',
+  '01': '01 · Mora 30',
+  '02': '02 · Mora 60',
+  '03': '03 · Mora 90',
+  '04-05': '04 a 05 · Mora 120 a 179',
+  '06-11': '06 a 11 · Mora 180 a 359',
+  '12-13': '12 a 13 · Mora 360 a 729',
+  14: '14 · Mora 730 o más',
+})
 
 export const RANGOS_MORA = Object.freeze([
   ['todas', 'Todas las obligaciones'],
@@ -27,16 +40,16 @@ export async function getDashboard({ desde, hasta, rangoMora, orden } = {}) {
   const i = data.indicadores
   return {
     fechaCorte: soloFecha(data.fecha_corte),
-    cortes: data.cortes.map(soloFecha),
+    cortes: data.cortes.map((c) => soloFecha(c.fecha_corte)),
     desde: soloFecha(data.desde),
     hasta: soloFecha(data.hasta),
     rangoMora: data.rango_mora,
     orden: data.orden,
     indicadores: { obligaciones: i.obligaciones, saldo: i.saldo, valorMora: i.valor_mora, porcentajeMora: i.porcentaje_mora },
-    porEstado: data.por_estado.map((e) => ({ codigo: e.estado_tu, descripcion: descripcionEstado(e.estado_tu), cantidad: e.cantidad })),
-    porEdadMora: data.por_edad_mora.map((t) => ({ tramo: t.tramo, etiqueta: t.etiqueta, cantidad: t.cantidad })),
+    porEstado: data.por_estado.map((e) => ({ codigo: e.estado, descripcion: descripcionEstado(e.estado), cantidad: e.cantidad, montoTotal: e.monto_total })),
+    porEdadMora: data.por_edad_mora.map((t) => ({ tramo: t.tramo, etiqueta: TRAMOS_EDAD_MORA[t.tramo] ?? t.tramo, cantidad: t.cantidad, valorMora: t.valor_mora })),
     evolucion: data.evolucion.map((p) => ({ fechaCorte: soloFecha(p.fecha_corte), valorMora: p.valor_mora, saldo: p.saldo, obligaciones: p.obligaciones })),
-    ranking: data.ranking.map((r) => ({ nombreTitular: r.nombre_titular, obligaciones: r.obligaciones, valorMora: r.valor_mora, diasMora: r.dias_mora })),
+    ranking: data.ranking.map((r) => ({ nombreTitular: r.nombre_deudor, identificacion: r.numero_identificacion, obligaciones: r.obligaciones, saldo: r.saldo, valorMora: r.valor_mora, diasMora: r.dias_mora })),
   }
 }
 

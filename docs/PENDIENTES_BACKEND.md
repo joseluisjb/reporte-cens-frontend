@@ -378,13 +378,13 @@ Lo que sí coincide campo por campo con el contrato (serializers y vistas): cicl
 
 ## 6. Iteración 3 (HU-E): estado en el backend (contrato 0.12)
 
-Cotejo del 04/12/2026 sobre el backend `dev` a3262f1. El backend implementó casi toda la HU-E. En el aviso previo, la revisión jurídica, el dashboard y el score usó formas distintas de la 0.11, y el frontend las adoptó en la **0.12** (decisión 32 del README del contrato). Las reglas legales salen de la guía (`docs/CAMBIOS_GUIA_TU.md` del backend): aviso previo de **20 días calendario** (C-39) y revisión jurídica a los 18 meses y 8 años (C-41).
+Cotejo del 04/12/2026 sobre el backend `dev` a3262f1, actualizado con los respaldos (PR #132, `dev` 2d5ec4c). El backend implementó toda la HU-E. En el aviso previo, la revisión jurídica, el dashboard y el score usó formas distintas de la 0.11, y el frontend las adoptó en la **0.12** (decisión 32 del README del contrato). Las reglas legales salen de la guía (`docs/CAMBIOS_GUIA_TU.md` del backend): aviso previo de **20 días calendario** (C-39) y revisión jurídica a los 18 meses y 8 años (C-41).
 
 | RF | Estado en el backend | Qué falta |
 |---|---|---|
 | RF32 | ✅ `GET /obligaciones/?q=` por los últimos dígitos de la identificación, `/obligaciones/{id}/reportes/` y `/cumplimiento/` | — |
 | RF33 | ✅ Reportes complementarios en Excel y PDF | — |
-| RF34 | ❌ No hay respaldos | `NV_RESPALDO_ARCHIVO`, `respaldo` y `n_retenidas` en `Archivo`, `GET /respaldos/`, `POST /respaldos/{id}/verificar/`, `GET /respaldos/{id}/descarga/` y el `409 sin_respaldo` al registrar el envío. La pantalla 18 solo funciona con los mocks |
+| RF34 | ✅ Copia del archivo con SHA-256 al generarlo (PR #132), `respaldo` y `n_retenidas` en `Archivo` (`null` en los archivos anteriores), `/respaldos/`, verificar, descarga y `409 sin_respaldo` | — |
 | RF36, RF37 | ✅ `/avisos-previos/` y `/avisos-previos/masivo/`, retención en el archivo | Una ruta para leer el parámetro `PLAZO_AVISO_PREVIO`: el frontend usa 20 por defecto. Sería útil que la lista trajera el último aviso y los días y cuotas en mora |
 | RF56 (C-41) | ✅ `/revision-juridica/` | — |
 | RF38, RF39 | ✅ `/dashboard/` | — |

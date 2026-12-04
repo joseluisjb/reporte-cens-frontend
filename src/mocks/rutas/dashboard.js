@@ -61,12 +61,13 @@ export function dashboard({ desde, hasta, rango = 'todas', orden = 'monto' }) {
   const mora = filas.reduce((s, f) => s + f.valor_mora, 0)
   const porTitular = new Map()
   for (const f of filas.filter((x) => x.valor_mora > 0 && !x.cerrada)) {
-    const d = porTitular.get(f.nombre_titular) ?? { nombre_deudor: f.nombre_titular, numero_identificacion: f.numero_identificacion, obligaciones: 0, saldo: 0, valor_mora: 0, dias_mora: 0 }
+    // OBS-E-16: por identificación, como el backend (agrupa por nombre e identificación).
+    const d = porTitular.get(f.numero_identificacion) ?? { nombre_deudor: f.nombre_titular, numero_identificacion: f.numero_identificacion, obligaciones: 0, saldo: 0, valor_mora: 0, dias_mora: 0 }
     d.obligaciones += 1
     d.saldo += f.valor_saldo
     d.valor_mora += f.valor_mora
     d.dias_mora = Math.max(d.dias_mora, f.dias_mora)
-    porTitular.set(f.nombre_titular, d)
+    porTitular.set(f.numero_identificacion, d)
   }
   const ranking = [...porTitular.values()].sort((a, b) => (orden === 'dias' ? b.dias_mora - a.dias_mora : b.valor_mora - a.valor_mora) || a.nombre_deudor.localeCompare(b.nombre_deudor)).slice(0, 8)
 

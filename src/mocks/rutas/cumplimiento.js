@@ -147,12 +147,14 @@ export function deudores({ pesos = db.parametrosScore.pesos, umbral = db.paramet
   const porTitular = new Map()
   for (const o of db.obligaciones.filter(abierta)) {
     const fila = aResumen(o, corte)
-    const d = porTitular.get(o.titular) ?? { nombre_titular: o.titular, identificacion: identificacion(o), obligaciones: [], valor_mora: 0, dias_mora: 0, saldo: 0 }
+    // OBS-E-16: por identificación, como el backend; dos homónimos son dos deudores.
+    const clave = identificacion(o)
+    const d = porTitular.get(clave) ?? { nombre_titular: o.titular, identificacion: clave, obligaciones: [], valor_mora: 0, dias_mora: 0, saldo: 0 }
     d.obligaciones.push({ obligacion_id: o.id, numero_obligacion: o.numero })
     d.valor_mora += fila.valor_mora
     d.dias_mora = Math.max(d.dias_mora, fila.dias_mora)
     d.saldo += fila.valor_saldo
-    porTitular.set(o.titular, d)
+    porTitular.set(clave, d)
   }
   return [...porTitular.values()]
     .map(({ saldo, ...d }) => {

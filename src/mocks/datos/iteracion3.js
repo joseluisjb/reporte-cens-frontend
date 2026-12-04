@@ -14,6 +14,16 @@ export function finDelMesSiguiente(iso) {
   return ultimo.toISOString().slice(0, 10)
 }
 export const mesesEntre = (desde, hasta) => Math.floor(diasEntre(desde, hasta) / 30.44)
+// `iso` más `meses` meses de calendario; si el día no existe en ese mes, el último del mes (31/01 + 1 → 28/02).
+// Como `_agregar_meses` del backend (DF-06).
+export function sumarMeses(iso, meses) {
+  const [a, m, d] = iso.split('-').map(Number)
+  const indice = a * 12 + (m - 1) + meses
+  const anio = Math.floor(indice / 12)
+  const mes = (indice % 12) + 1
+  const ultimo = new Date(Date.UTC(anio, mes, 0)).getUTCDate()
+  return `${anio}-${String(mes).padStart(2, '0')}-${String(Math.min(d, ultimo)).padStart(2, '0')}`
+}
 
 // ── Aviso previo al deudor (RF36, RF37) ──
 export const PLAZO_AVISO_DIAS = 20 // guía C-39 (Ley 2157); parámetro PLAZO_AVISO_PREVIO
@@ -63,9 +73,9 @@ export const CASOS_SISTEMA_COMERCIAL = [
 ]
 export function alertaJuridica({ fechaExigibilidad, reportadaEnNegativo, enMora }, fechaCorte) {
   if (!fechaExigibilidad || !enMora) return null
-  const meses = mesesEntre(fechaExigibilidad, fechaCorte)
-  if (meses >= 96) return 'DATO_CADUCADO'
-  if (!reportadaEnNegativo && meses > 18) return 'PRIMER_REPORTE_TARDIO'
+  // DF-06: fechas de calendario, no meses truncados de 30,44 días (18 meses y un día ya es tardío).
+  if (fechaCorte >= sumarMeses(fechaExigibilidad, 96)) return 'DATO_CADUCADO'
+  if (!reportadaEnNegativo && fechaCorte > sumarMeses(fechaExigibilidad, 18)) return 'PRIMER_REPORTE_TARDIO'
   return null
 }
 
